@@ -1,0 +1,21 @@
+{
+  "updatedAt": 1732704000000,
+  "vocabList": [
+    {
+      "word": "detrimental",
+      "ipa": "/ˌdetrɪˈmentl/",
+      "pos": "tính từ",
+      "meaning": "Gây hại, có hại hoặc bất lợi, đặc biệt là đối với sức khỏe, môi trường hoặc sự phát triển",
+      "srsStage": 1,
+      "nextReview": 1732790400000
+    },
+    {
+      "word": "extensive",
+      "ipa": "/ɪkˈstentsɪv/",
+      "pos": "tính từ",
+      "meaning": "Rộng, rộng rãi, bao quát",
+      "srsStage": 4,
+      "nextReview": 1733913600000
+    }
+  ]
+}

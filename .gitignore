@@ -4,3 +4,4 @@
 sites/
 codex-openai-platform-*/
 node_modules/
+.github/

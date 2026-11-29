@@ -1237,6 +1237,27 @@
       <button class="sp-chip" id="srsFilterMastered" style="color:var(--sp-green);">👑 Thành thạo (<span id="srsCountMastered">0</span>)</button>
     </div>
 
+    <!-- Central Multi-Word SRS Review Banner (Chỗ chung ôn tập tất cả từ vựng) -->
+    <div id="bulkReviewBanner" style="background:linear-gradient(135deg, rgba(29, 185, 84, 0.16) 0%, rgba(20, 20, 20, 0.95) 100%); border:1px solid rgba(29, 185, 84, 0.35); border-radius:10px; padding:12px 14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+      <div>
+        <div style="font-weight:800; color:#fff; font-size:13px; display:flex; align-items:center; gap:6px;">
+          <span>⚡</span> <span>Ôn Tập Từ Vựng Tổng Hợp</span>
+          <span class="sp-pill" id="bulkReviewDueBadge" style="background:var(--sp-red); color:#fff; font-size:10px; padding:1px 7px; font-weight:800; display:none;">0 cần ôn</span>
+        </div>
+        <div style="font-size:11.5px; color:var(--sp-subtext); margin-top:2px;">
+          Luyện liên tục các từ vựng theo chu kỳ Spaced Repetition mà không cần bấm từng từ lẻ!
+        </div>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button id="startDueVocabReviewBtn" class="sp-pill green" type="button" style="padding:6px 13px; font-size:11.5px; font-weight:800; border:none; cursor:pointer;">
+          🔥 Ôn từ đến hạn
+        </button>
+        <button id="startAllVocabReviewBtn" class="sp-btn-secondary" type="button" style="padding:6px 11px; font-size:11.5px; font-weight:700; cursor:pointer;">
+          📚 Ôn tất cả
+        </button>
+      </div>
+    </div>
+
     <input type="text" id="vocabFilterInput" style="width:100%; padding:8px 12px; border-radius:6px; border:1px solid var(--sp-border); background:#121212; color:#fff; font-size:13px; outline:none; margin-bottom:12px;" placeholder="Tìm trong sổ từ...">
 
     <div id="vocabListBody"></div>
@@ -1461,6 +1482,17 @@
         <input type="checkbox" id="discordAutoSendToggle" checked style="width:16px; height:16px; accent-color:var(--sp-green);">
         <span style="font-size:13px; font-weight:700; color:#fff;">Tự động gửi thông báo khi có từ vựng đến hạn ôn (SRS)</span>
       </label>
+    </div>
+
+    <!-- Background & Cloud Notification Guidance -->
+    <div style="margin-top:12px; background:rgba(88, 101, 242, 0.08); border:1px solid rgba(88, 101, 242, 0.3); border-radius:8px; padding:10px 14px; font-size:12px; line-height:1.5;">
+      <div style="font-weight:700; color:#5865F2; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
+        <span>ℹ️</span> <span>Cơ chế nhận thông báo khi đóng trình duyệt:</span>
+      </div>
+      <div style="color:var(--sp-subtext);">
+        • <strong>Chạy ngầm (PWA Background Sync):</strong> Bấm nút <em>"Cài đặt App"</em> trên thanh menu. Service Worker sẽ kiểm tra định kỳ trong nền.<br>
+        • <strong>Đám mây 24/7 (GitHub Actions Cron):</strong> Hệ thống tự động kích hoạt vào <strong>8:00 Sáng & 7:00 Tối</strong> hàng ngày trên GitHub Cloud để bắn thông báo nhắc bài đến Discord của bạn!
+      </div>
     </div>
     <div style="display:flex; justify-content:space-between; align-items:center; margin-top:22px; flex-wrap:wrap; gap:10px;">
       <button class="sp-btn-secondary" id="testDiscordWebhookBtn" type="button" style="border-color:#5865F2; color:#fff;">
@@ -1928,6 +1960,9 @@ function saveState(immediate = false) {
       localStorage.setItem('gl_saved_vocab_srs', JSON.stringify(currentVocabNotebook));
       localStorage.setItem('gl_mistakes_log', JSON.stringify(currentMistakesLog));
       localStorage.setItem('gl_user_notes', JSON.stringify(userPersonalNotes));
+      if (typeof syncSrsToServiceWorker === 'function') {
+        syncSrsToServiceWorker();
+      }
     } catch (e) {
       console.warn('Storage sync error:', e);
     }
@@ -2016,16 +2051,24 @@ function renderHomePage() {
   // 1. Populate Quick Access Grid (8 Spotify-style cards)
   const quickGrid = $('homeQuickGrid');
   if (quickGrid) {
+    const nowTime = Date.now();
+    const homeDueCount = currentVocabNotebook.filter(v => (v.nextReview || 0) <= nowTime).length;
     const quickItems = [
       {
-        title: '25 Cấu Trúc IELTS 8.0+',
+        title: homeDueCount > 0 ? `🔥 Ôn ${homeDueCount} từ đến hạn` : `⚡ Ôn tập từ vựng SRS`,
         icon: '⚡',
-        grad: 'linear-gradient(135deg, #1db954 0%, #0d5426 100%)',
+        grad: homeDueCount > 0 ? 'linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%)' : 'linear-gradient(135deg, #1db954 0%, #0d5426 100%)',
+        action: () => startBulkVocabReview(homeDueCount > 0 ? 'due' : 'all')
+      },
+      {
+        title: '25 Cấu Trúc IELTS 8.0+',
+        icon: '🎯',
+        grad: 'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)',
         action: () => openAlbumFromHome('album_core_ielts')
       },
       {
         title: '🎯 Lỗi Cần Khắc Phục',
-        icon: '🎯',
+        icon: '⚠️',
         grad: 'linear-gradient(135deg, #e91429 0%, #520910 100%)',
         action: () => openAlbumFromHome('album_mistakes_practice')
       },
@@ -3240,7 +3283,7 @@ function sanitizeAlbumTracks() {
   // Clean all albums
   albums.forEach(alb => {
     (alb.tracks || []).forEach(t => {
-      if (t.defaultVi && (t.defaultVi.toLowerCase().includes('hãy đặt') || t.defaultVi.toLowerCase().includes('đặt một câu') || t.defaultVi.toLowerCase().includes('áp dụng đúng cụm từ'))) {
+      if (t.defaultVi && (t.defaultVi.toLowerCase().includes('hãy đặt') || t.defaultVi.toLowerCase().includes('đặt một câu') || t.defaultVi.toLowerCase().includes('áp dụng đúng cụm từ') || t.defaultVi.toLowerCase().includes('áp dụng đúng'))) {
         t.defaultVi = '';
       }
       if (alb.id === 'album_mistakes_practice' && (!t.defaultVi || t.defaultVi.trim() === '')) {
@@ -3251,6 +3294,10 @@ function sanitizeAlbumTracks() {
           t.defaultVi = 'Chính phủ đã triển khai một chiến dịch tiêm chủng trên quy mô lớn để bảo vệ sức khỏe cộng đồng.';
         } else if (norm.includes('having been')) {
           t.defaultVi = 'Sau khi được đào tạo bài bản trong quân ngũ, anh ấy đã dễ dàng thích nghi với môi trường làm việc kỷ luật.';
+        } else if (norm.includes('subject-verb') || norm.includes('agreement')) {
+          t.defaultVi = 'Sự gia tăng nhanh chóng của lượng phương tiện cá nhân trong thập kỷ qua đã gây ra áp lực nặng nề lên hạ tầng giao thông đô thị.';
+        } else {
+          t.defaultVi = `Hãy dịch một tình huống học thuật diễn đạt chuẩn xác cấu trúc "${t.name}" sang tiếng Anh.`;
         }
       }
     });
@@ -3261,9 +3308,11 @@ function sanitizeAlbumTracks() {
     let vocabModified = false;
     currentVocabNotebook.forEach(item => {
       const rCount = typeof item.reviewCount === 'number' ? item.reviewCount : 0;
-      if (rCount <= 1 && item.srsStage > 1) {
-        item.srsStage = 1;
-        item.nextReview = (item.lastReviewed || Date.now()) + SRS_MASTERY_TIERS[1].intervalMs;
+      const curStage = typeof item.srsStage === 'number' ? item.srsStage : 0;
+      // An item cannot have a stage higher than its review count (each review gives at most +1 stage)
+      if (curStage > rCount) {
+        item.srsStage = Math.max(0, rCount);
+        item.nextReview = (item.lastReviewed || Date.now()) + getSrsTier(item.srsStage).intervalMs;
         vocabModified = true;
       }
     });
@@ -3753,6 +3802,12 @@ function autoAddMistakesToAlbum(fixes, cur, promptVi, userSentence) {
     if (!fix.original || !fix.replacement) return;
     if (fix.original.toLowerCase().trim() === fix.replacement.toLowerCase().trim()) return;
 
+    // QUY TẮC: Bỏ qua lỗi từ vựng đơn thuần, chỉ tổng hợp lỗi ngữ pháp, cấu trúc, trật tự từ & thì động từ
+    const rawErrType = (fix.error_type || '').toLowerCase();
+    if (rawErrType.includes('từ vựng') || rawErrType.includes('diễn đạt') || rawErrType.includes('vocabulary') || rawErrType.includes('lexical') || rawErrType.includes('word choice')) {
+      return;
+    }
+
     // Determine target pattern name
     let patternName = '';
     let patternFormula = fix.pattern_formula || '';
@@ -3766,7 +3821,7 @@ function autoAddMistakesToAlbum(fixes, cur, promptVi, userSentence) {
         patternName = parenMatch[1].trim();
       } else if (fix.replacement && fix.replacement.trim().split(/\s+/).length >= 2) {
         patternName = fix.replacement.trim();
-      } else if (['Từ vựng & Diễn đạt', 'Giới từ', 'Cấu trúc mục tiêu'].includes(fix.error_type)) {
+      } else if (['Giới từ', 'Cấu trúc mục tiêu', 'Cấu trúc câu'].includes(fix.error_type)) {
         patternName = fix.replacement.trim();
       }
     }
@@ -3795,14 +3850,21 @@ function autoAddMistakesToAlbum(fixes, cur, promptVi, userSentence) {
     const whyDetail = (fix.why_wrong && fix.why_correct) 
       ? `Vì sao sai: ${fix.why_wrong} · Quy tắc chuẩn: ${fix.why_correct}`
       : (fix.why || '');
+
+    // Never use generic "Hãy đặt một câu..."
+    let cleanPromptVi = promptVi || '';
+    if (cleanPromptVi.toLowerCase().includes('hãy đặt') || cleanPromptVi.toLowerCase().includes('đặt một câu') || cleanPromptVi.toLowerCase().includes('áp dụng đúng')) {
+      cleanPromptVi = '';
+    }
+
     const newTrack = {
       id: 'mistake_struct_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
       name: patternName,
-      group: fix.error_type || 'Phrasal Verbs & Cấu Trúc',
+      group: fix.error_type || 'Cấu Trúc Ngữ Pháp',
       formula: patternFormula,
       note: `Tự động lưu từ lỗi thực tế: Bạn đã dùng "${fix.original}" ➜ Cần dùng "${fix.replacement}". ${whyDetail}`,
       example: userSentence ? userSentence.replace(fix.original, fix.replacement) : fix.replacement,
-      defaultVi: promptVi || ''
+      defaultVi: cleanPromptVi
     };
 
     album.tracks.push(newTrack);
@@ -5008,6 +5070,25 @@ function updateVocabCountUi() {
       homeBadge.style.display = 'none';
     }
   }
+
+  // Update Central Bulk Review Banner
+  const bulkDueBadge = $('bulkReviewDueBadge');
+  const startDueBtn = $('startDueVocabReviewBtn');
+  const startAllBtn = $('startAllVocabReviewBtn');
+  if (bulkDueBadge) {
+    if (dueCount > 0) {
+      bulkDueBadge.style.display = 'inline-block';
+      bulkDueBadge.textContent = `${dueCount} cần ôn`;
+    } else {
+      bulkDueBadge.style.display = 'none';
+    }
+  }
+  if (startDueBtn) {
+    startDueBtn.textContent = dueCount > 0 ? `🔥 Ôn ${dueCount} từ đến hạn` : '🔥 Ôn từ đến hạn (0)';
+  }
+  if (startAllBtn) {
+    startAllBtn.textContent = `📚 Ôn tất cả (${count})`;
+  }
 }
 
 function renderVocabNotebook() {
@@ -5155,9 +5236,159 @@ if ($('srsFilterMastered')) $('srsFilterMastered').onclick = () => { srsFilterMo
 // AI DEEP VOCABULARY PRACTICE & MASTERY EVALUATION
 // ----------------------------------------------------
 let activePracticingWord = null;
+let vocabReviewQueue = [];
+let vocabReviewIndex = 0;
+let vocabReviewResults = [];
 
-async function openVocabPracticeModal(vocabItem) {
+function startBulkVocabReview(mode = 'due') {
+  if (!currentVocabNotebook || currentVocabNotebook.length === 0) {
+    alert('Sổ từ vựng của bạn hiện đang trống. Hãy tra cứu từ điển và bấm "⭐ Lưu từ" để bắt đầu lộ trình ôn tập!');
+    openDrawer('dict');
+    return;
+  }
+
+  const now = Date.now();
+  let queue = [];
+
+  if (mode === 'due') {
+    queue = currentVocabNotebook.filter(v => (v.nextReview || 0) <= now);
+    if (queue.length === 0) {
+      if (confirm('Hiện tại không có từ nào đến hạn ôn tập! Bạn có muốn bắt đầu ôn toàn bộ các từ trong sổ từ không?')) {
+        queue = [...currentVocabNotebook];
+      } else {
+        return;
+      }
+    }
+  } else {
+    queue = [...currentVocabNotebook];
+  }
+
+  vocabReviewQueue = queue;
+  vocabReviewIndex = 0;
+  vocabReviewResults = [];
+
+  closeDrawer();
+  loadVocabInReviewQueue(0);
+}
+
+function loadVocabInReviewQueue(idx) {
+  if (idx < 0 || idx >= vocabReviewQueue.length) {
+    showBulkVocabReviewSummary();
+    return;
+  }
+  vocabReviewIndex = idx;
+  const item = vocabReviewQueue[idx];
+  openVocabPracticeModal(item, true);
+}
+
+function skipCurrentReviewWord() {
+  if (vocabReviewIndex < vocabReviewQueue.length - 1) {
+    vocabReviewIndex++;
+    loadVocabInReviewQueue(vocabReviewIndex);
+  } else {
+    showBulkVocabReviewSummary();
+  }
+}
+
+function endCurrentReviewSession() {
+  if (vocabReviewResults.length > 0) {
+    if (confirm('Bạn có muốn kết thúc phiên ôn sớm và xem bảng tổng kết các từ đã hoàn thành?')) {
+      showBulkVocabReviewSummary();
+    } else {
+      $('vocabPracticeModal').classList.remove('open');
+    }
+  } else {
+    $('vocabPracticeModal').classList.remove('open');
+  }
+}
+
+function showBulkVocabReviewSummary() {
+  const container = $('practiceModalBody');
+  if (!container) return;
+
+  const total = vocabReviewQueue.length;
+  const done = vocabReviewResults.length;
+  const avgScore = done > 0 ? Math.round(vocabReviewResults.reduce((a, b) => a + (b.score || 0), 0) / done) : 0;
+  const upgradedCount = vocabReviewResults.filter(r => r.nextStage > r.oldStage).length;
+
+  $('practiceWordTitle').innerHTML = `🏆 TỔNG KẾT PHIÊN ÔN TẬP TỪ VỰNG`;
+  $('practiceWordIpa').textContent = `Đã hoàn thành ${done} / ${total} từ vựng`;
+
+  container.innerHTML = `
+    <div style="padding:4px;">
+      <div style="text-align:center; margin-bottom:18px;">
+        <div style="font-size:40px; margin-bottom:6px;">🎉</div>
+        <div style="font-size:18px; font-weight:900; color:#fff;">CHÚC MỪNG BẠN ĐÃ HOÀN THÀNH PHIÊN ÔN!</div>
+        <div style="font-size:12.5px; color:var(--sp-subtext); margin-top:3px;">
+          Tất cả kết quả chấm điểm Vocab Tree và thăng cấp Spaced Repetition đã được lưu tự động.
+        </div>
+      </div>
+
+      <!-- Quick Metrics -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; margin-bottom:16px;">
+        <div style="background:#181818; border:1px solid rgba(255,255,255,0.08); padding:12px; border-radius:8px; text-align:center;">
+          <div style="font-size:11px; color:var(--sp-subtext); text-transform:uppercase; font-weight:700;">Từ đã ôn</div>
+          <div style="font-size:24px; font-weight:900; color:var(--sp-green); margin-top:2px;">${done} <small style="font-size:12px; color:var(--sp-subtext);">/ ${total}</small></div>
+        </div>
+        <div style="background:#181818; border:1px solid rgba(255,255,255,0.08); padding:12px; border-radius:8px; text-align:center;">
+          <div style="font-size:11px; color:var(--sp-subtext); text-transform:uppercase; font-weight:700;">Điểm trung bình</div>
+          <div style="font-size:24px; font-weight:900; color:#ffd43b; margin-top:2px;">${avgScore}<span style="font-size:13px; font-weight:normal; color:var(--sp-subtext);">/100</span></div>
+        </div>
+        <div style="background:#181818; border:1px solid rgba(255,255,255,0.08); padding:12px; border-radius:8px; text-align:center;">
+          <div style="font-size:11px; color:var(--sp-subtext); text-transform:uppercase; font-weight:700;">Thăng hạng (+1)</div>
+          <div style="font-size:24px; font-weight:900; color:#4dabf7; margin-top:2px;">${upgradedCount} <small style="font-size:12px; color:var(--sp-subtext);">từ</small></div>
+        </div>
+      </div>
+
+      <!-- Word list detail -->
+      <div style="font-size:12.5px; font-weight:800; color:#fff; margin-bottom:8px;">📋 Chi tiết tiến độ từng từ:</div>
+      <div style="max-height:220px; overflow-y:auto; display:grid; gap:8px; margin-bottom:18px; padding-right:4px;">
+        ${vocabReviewResults.length === 0 ? `
+          <div style="text-align:center; color:var(--sp-subtext); padding:20px;">Bạn chưa hoàn thành từ vựng nào trong phiên này.</div>
+        ` : vocabReviewResults.map(r => `
+          <div style="background:#181818; border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <span style="font-size:15px; font-weight:800; color:#fff;">${escapeHtml(r.word)}</span>
+              <span style="font-size:12px; font-weight:700; color:${r.score >= 65 ? 'var(--sp-green)' : 'var(--sp-orange)'}; margin-left:6px;">(${r.score}đ)</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="sp-srs-badge srs-tier-${r.nextStage}">
+                ${r.tierInfo.icon} Cấp ${r.nextStage}: ${r.tierInfo.name}
+              </span>
+              <span style="font-size:11px; color:var(--sp-green); font-weight:700;">
+                ⏳ Sau ${r.tierInfo.intervalLabel}
+              </span>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="sp-pill green" id="finishBulkSummaryBtn" type="button" style="padding:10px 24px; font-size:13.5px; font-weight:800; cursor:pointer;">
+          ✓ Đóng & Xem Sổ Từ
+        </button>
+      </div>
+    </div>
+  `;
+
+  $('finishBulkSummaryBtn').onclick = () => {
+    $('vocabPracticeModal').classList.remove('open');
+    openDrawer('vocab');
+  };
+
+  // Tự động bắn thông báo tổng kết buổi học qua Discord
+  if (done > 0 && isDiscordAutoSendEnabled()) {
+    sendDiscordSessionSummaryNotification(vocabReviewResults).catch(e => console.warn('Discord session summary error:', e));
+  }
+}
+
+async function openVocabPracticeModal(vocabItem, inQueue = false) {
   activePracticingWord = vocabItem;
+  if (!inQueue) {
+    vocabReviewQueue = [vocabItem];
+    vocabReviewIndex = 0;
+    vocabReviewResults = [];
+  }
   const curStage = Math.min(5, Math.max(0, parseInt(vocabItem.srsStage ?? 0, 10) || 0));
   const curTier = getSrsTier(curStage);
   $('practiceWordTitle').innerHTML = `${escapeHtml(vocabItem.word)} <span class="sp-srs-badge srs-tier-${curStage}" style="font-size:12px; vertical-align:middle; margin-left:6px;">${curTier.icon} Cấp ${curStage}: ${curTier.name}</span>`;
@@ -5248,6 +5479,36 @@ function renderVocabPracticeContent(data, vocabItem) {
   const currentTier = getSrsTier(currentStage);
   const currentScore = typeof vocabItem.masteryScore === 'number' ? vocabItem.masteryScore : currentStage * 20;
 
+  const isInQueue = vocabReviewQueue && vocabReviewQueue.length > 1;
+  const queueBarHtml = isInQueue ? `
+    <div style="background:linear-gradient(135deg, rgba(29, 185, 84, 0.14) 0%, rgba(20, 20, 20, 0.95) 100%); border:1px solid rgba(29, 185, 84, 0.35); border-radius:8px; padding:10px 14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="sp-pill" style="background:var(--sp-green); color:#000; font-weight:800; font-size:10.5px; padding:2px 8px;">
+            ⚡ PHIÊN ÔN TẬP TỔNG HỢP
+          </span>
+          <span style="font-size:13px; font-weight:800; color:#fff;">
+            Từ ${vocabReviewIndex + 1} / ${vocabReviewQueue.length}
+          </span>
+        </div>
+        <div style="font-size:11.5px; color:var(--sp-subtext); margin-top:2px;">
+          Đang ôn: <strong style="color:#fff;">${escapeHtml(vocabItem.word)}</strong> • Đã hoàn thành <strong>${vocabReviewResults.length}</strong> từ
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <button id="queueSkipBtn" class="sp-btn-secondary" type="button" style="padding:4px 10px; font-size:11.5px; cursor:pointer;" title="Bỏ qua từ này và sang từ tiếp theo">
+          Bỏ qua ⏭️
+        </button>
+        <button id="queueStopBtn" class="sp-btn-secondary" type="button" style="padding:4px 10px; font-size:11.5px; border-color:var(--sp-red); color:var(--sp-red); cursor:pointer;" title="Dừng phiên ôn">
+          Dừng phiên ✖
+        </button>
+      </div>
+    </div>
+    <div class="sp-mastery-bar-wrap" style="height:4px; margin-top:-6px; margin-bottom:14px;">
+      <div class="sp-mastery-bar-fill" style="width:${Math.round(((vocabReviewIndex) / vocabReviewQueue.length) * 100)}%; background:var(--sp-green);"></div>
+    </div>
+  ` : '';
+
   const tree = data.vocab_tree || {};
   const rootWord = tree.root || vocabItem.word;
   const verbInfo = tree.verb || (data.word_family || []).find(f => /verb|động/i.test(f.type)) || { word: '—', vi: '' };
@@ -5263,6 +5524,7 @@ function renderVocabPracticeContent(data, vocabItem) {
   const drillB = data.ex3b_tree_drill || { sentence: `They worked [____ (${vocabItem.word})] on this project.`, correct_form: '', why: '' };
 
   $('practiceModalBody').innerHTML = `
+    ${queueBarHtml}
     <!-- 1. Interactive Vocab Tree Diagram -->
     <div class="sp-deep-card" style="background:#151515; border:1px solid rgba(29, 185, 84, 0.3); border-radius:10px; padding:16px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -5423,6 +5685,10 @@ function renderVocabPracticeContent(data, vocabItem) {
     box.style.display = box.style.display === 'none' ? 'block' : 'none';
   };
 
+  // Bind queue controls
+  if ($('queueSkipBtn')) $('queueSkipBtn').onclick = () => skipCurrentReviewWord();
+  if ($('queueStopBtn')) $('queueStopBtn').onclick = () => endCurrentReviewSession();
+
   // Bind AI Evaluation
   $('aiEvaluatePracticeBtn').onclick = async () => {
     const ans1 = ($('practiceInput1')?.value || '').trim();
@@ -5453,6 +5719,8 @@ function renderVocabPracticeContent(data, vocabItem) {
 }
 
 async function evaluateVocabPracticeWithAi(vocabItem, data, ans1, ans2, ans3a, ans3b) {
+  const currentStage = Math.min(5, Math.max(0, parseInt(vocabItem.srsStage ?? 0, 10) || 0));
+  const maxPossibleNextStage = Math.min(5, currentStage + 1);
   const correctMeaning = data.ex2_meaning?.correct_meaning || vocabItem.meaning || data.ex2_en_to_vi?.sample_vi || '';
   const drillA = data.ex3a_tree_drill || data.ex3_word_form || {};
   const drillB = data.ex3b_tree_drill || {};
@@ -5460,8 +5728,14 @@ async function evaluateVocabPracticeWithAi(vocabItem, data, ans1, ans2, ans3a, a
   const evalPrompt = `Bạn là Chuyên gia Khảo thí IELTS & Giảng viên Ngôn ngữ học cấp cao.
 Học viên đang thực hiện bài kiểm tra ĐÁNH GIÁ ĐỘ THÀNH THẠO TOÀN DIỆN CỦA TỪ: "${vocabItem.word}" (Nghĩa: ${vocabItem.meaning}).
 
+⚠️ NGUYÊN TẮC SRS KHÔNG NHẢY CÓC BẬC (BẮT BUỘC TUÂN THỦ):
+- Từ này hiện tại đang ở CẤP ${currentStage}.
+- Dù học viên làm đúng 100 điểm thì phiên ôn tập này cũng CHỈ ĐƯỢC TĂNG TỐI ĐA +1 BẬC (lên Cấp ${maxPossibleNextStage}). Tuyệt đối KHÔNG gán hoặc xưng hô nhảy cóc nhiều bậc trong nhận xét.
+- Nếu điểm tổng >= 65: Từ sẽ lên Cấp ${maxPossibleNextStage} (+1 bậc tuần tự).
+- Nếu điểm tổng < 40: Từ sẽ bị hạ 1 bậc xuống Cấp ${Math.max(0, currentStage - 1)}.
+
 ⚠️ NGUYÊN TẮC KHẢO THÍ BẮT BUỘC (VOCAB TREE MASTERY PRINCIPLE):
-Để được công nhận là THÀNH THẠO hoặc LÀM CHỦ một từ vựng (Điểm >= 75, tương ứng Cấp 3, Cấp 4, Cấp 5), học viên BẮT BUỘC PHẢI THÀNH THẠO CẢ VOCAB TREE (CÂY HỌ TỪ VỰNG: gồm cả Động từ, Danh từ, Tính từ, Trạng từ) chứ KHÔNG ĐƯỢC CHỈ BIẾT MỖI TỪ ĐÃ LƯU.
+Để được công nhận là THÀNH THẠO hoặc LÀM CHỦ một từ vựng (Điểm >= 75), học viên BẮT BUỘC PHẢI THÀNH THẠO CẢ VOCAB TREE (CÂY HỌ TỪ VỰNG: gồm cả Động từ, Danh từ, Tính từ, Trạng từ) chứ KHÔNG ĐƯỢC CHỈ BIẾT MỖI TỪ ĐÃ LƯU.
 Nếu học viên làm sai các nhánh biến đổi trong Vocab Tree (Bài 3A hoặc Bài 3B):
 - Điểm tổng KHÔNG ĐƯỢC VƯỢT QUÁ 64 ĐIỂM (Tối đa Cấp 2: Đang tiến bộ / Chưa thành thạo cây từ).
 - Phải chỉ rõ nhánh cây từ vựng bị yếu cần củng cố thêm!
@@ -5492,19 +5766,11 @@ Thang điểm 100:
 - Bài 3A (tối đa 20đ): Chia đúng dạng nhánh Vocab Tree A.
 - Bài 3B (tối đa 20đ): Chia đúng dạng nhánh Vocab Tree B.
 
-Quy đổi Cấp độ (Tier 0-5):
-- 0 đến 39: Cấp 0 (Chưa thuộc) -> Ôn tiếp sau: 4 giờ
-- 40 đến 59: Cấp 1 (Nhận biết sơ) -> Ôn tiếp sau: 1 ngày
-- 60 đến 74: Cấp 2 (Đang tiến bộ / Cần rèn Vocab Tree) -> Ôn tiếp sau: 3 ngày
-- 75 đến 89: Cấp 3 (Vận dụng tốt cả cây) -> Ôn tiếp sau: 7 ngày
-- 90 đến 97: Cấp 4 (Nhuần nhuyễn Vocab Tree) -> Ôn tiếp sau: 14 ngày
-- 98 đến 100: Cấp 5 (Làm chủ IELTS toàn diện) -> Ôn tiếp sau: 30 ngày
-
 Trả về DUY NHẤT chuỗi JSON hợp lệ (không kèm Markdown codeblock):
 {
   "score": 85,
   "tree_mastered": true,
-  "summary_feedback": "Nhận xét tổng quan về độ thành thạo cả Vocab Tree của học viên.",
+  "summary_feedback": "Nhận xét tổng quan về độ thành thạo và tiến trình tuần tự lên Cấp ${maxPossibleNextStage} của học viên.",
   "vocab_tree_analysis": {
     "tree_score": 85,
     "branches": {
@@ -5593,13 +5859,15 @@ function localEvaluateVocabPractice(vocabItem, data, ans1, ans2, ans3a, ans3b) {
   if ((score3a < 15 || score3b < 15) && totalScore > 64) {
     totalScore = 64;
   }
-  const tierInfo = getMasteryTierInfo(totalScore);
+  const curStage = Math.min(5, Math.max(0, parseInt(vocabItem.srsStage ?? 0, 10) || 0));
+  const calcNextStage = totalScore >= 65 ? Math.min(5, curStage + 1) : (totalScore < 40 ? Math.max(0, curStage - 1) : curStage);
+  const tierInfo = getSrsTier(calcNextStage);
 
   return {
     score: totalScore,
     tier: tierInfo.tier,
     tier_name: tierInfo.name,
-    summary_feedback: `Đánh giá Vocab Tree: Bạn đạt ${totalScore}/100 điểm (${tierInfo.name}). Để đạt mức Nhuần nhuyễn (Cấp 4-5), bạn cần nắm vững mọi biến thể trong Vocab Tree!`,
+    summary_feedback: `Đánh giá Vocab Tree: Bạn đạt ${totalScore}/100 điểm (Tiến trình: Cấp ${calcNextStage} - ${tierInfo.name}). Để đạt mức Nhuần nhuyễn (Cấp 4-5), bạn cần nắm vững mọi biến thể trong Vocab Tree!`,
     ex1_analysis: { score: score1, max_score: 35, critique: critique1, improved_version: data.ex1_vi_to_en?.sample_en || '' },
     ex2_analysis: { score: score2, max_score: 25, critique: critique2 },
     ex3a_analysis: { score: score3a, max_score: 20, critique: critique3a },
@@ -5773,21 +6041,83 @@ function displayAiEvaluationResult(vocabItem, evalResult, data) {
         </div>
       ` : ''}
 
-      <div style="display:flex; justify-content:flex-end;">
-        <button class="sp-pill green" id="closeAiPracticeSuccessBtn" type="button" style="padding:8px 20px; font-size:13.5px;">
-          ✓ Hoàn thành buổi ôn & Lưu kết quả Vocab Tree
-        </button>
-      </div>
+      ${(() => {
+        const isInBulkQueue = vocabReviewQueue && vocabReviewQueue.length > 1;
+        const isLastWord = isInBulkQueue && (vocabReviewIndex >= vocabReviewQueue.length - 1);
+        const nextWordObj = isInBulkQueue && !isLastWord ? vocabReviewQueue[vocabReviewIndex + 1] : null;
+
+        if (isInBulkQueue) {
+          const existingResIdx = vocabReviewResults.findIndex(r => r.word.toLowerCase() === vocabItem.word.toLowerCase());
+          const resItem = {
+            word: vocabItem.word,
+            score: score,
+            oldStage: currentStage,
+            nextStage: nextStage,
+            tierInfo: nextTierInfo,
+            summary: evalResult.summary_feedback || ''
+          };
+          if (existingResIdx !== -1) {
+            vocabReviewResults[existingResIdx] = resItem;
+          } else {
+            vocabReviewResults.push(resItem);
+          }
+        }
+
+        let btnText = '✓ Hoàn thành buổi ôn & Lưu kết quả Vocab Tree';
+        if (isInBulkQueue) {
+          if (isLastWord) {
+            btnText = `🎉 Hoàn thành phiên (${vocabReviewQueue.length} từ) & Xem bảng tổng kết ➔`;
+          } else {
+            btnText = `Tiếp tục sang từ tiếp theo: "${escapeHtml(nextWordObj.word)}" (${vocabReviewIndex + 2}/${vocabReviewQueue.length}) ➔`;
+          }
+        }
+
+        return `
+          <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
+            ${(isInBulkQueue && !isLastWord) ? `
+              <button class="sp-btn-secondary" id="finishEarlySessionBtn" type="button" style="padding:8px 14px; font-size:13px; font-weight:700; cursor:pointer;">
+                Xem tổng kết sớm
+              </button>
+            ` : ''}
+            <button class="sp-pill green" id="closeAiPracticeSuccessBtn" type="button" style="padding:9px 22px; font-size:13.5px; font-weight:800; cursor:pointer;">
+              ${btnText}
+            </button>
+          </div>
+        `;
+      })()}
     </div>
   `;
 
+  if ($('finishEarlySessionBtn')) {
+    $('finishEarlySessionBtn').onclick = () => showBulkVocabReviewSummary();
+  }
+
   $('closeAiPracticeSuccessBtn').onclick = () => {
-    $('vocabPracticeModal').classList.remove('open');
-    showToast(`🎉 Đã lưu kết quả Vocab Tree cho "${vocabItem.word}" (Cấp ${nextStage}: ${nextTierInfo.name})`);
+    const isInBulkQueue = vocabReviewQueue && vocabReviewQueue.length > 1;
+    const isLastWord = isInBulkQueue && (vocabReviewIndex >= vocabReviewQueue.length - 1);
+    if (isInBulkQueue) {
+      if (isLastWord) {
+        showBulkVocabReviewSummary();
+      } else {
+        vocabReviewIndex++;
+        loadVocabInReviewQueue(vocabReviewIndex);
+      }
+    } else {
+      $('vocabPracticeModal').classList.remove('open');
+      showToast(`🎉 Đã lưu kết quả Vocab Tree cho "${vocabItem.word}" (Cấp ${nextStage}: ${nextTierInfo.name})`);
+    }
   };
 }
 
-$('closeVocabPracticeBtn').onclick = () => $('vocabPracticeModal').classList.remove('open');
+$('closeVocabPracticeBtn').onclick = () => {
+  if (vocabReviewQueue && vocabReviewQueue.length > 1 && vocabReviewResults.length > 0) {
+    if (confirm('Bạn có muốn tạm dừng phiên ôn tập và xem bảng tổng kết các từ đã hoàn thành?')) {
+      showBulkVocabReviewSummary();
+      return;
+    }
+  }
+  $('vocabPracticeModal').classList.remove('open');
+};
 
 // ----------------------------------------------------
 // DISCORD WEBHOOK INTEGRATION & SRS NOTIFICATIONS
@@ -6014,6 +6344,59 @@ async function sendDiscordVocabGradedNotification(vocabItem, score, nextStage, t
   }
 }
 
+// Gửi thông báo tổng kết buổi ôn tập hàng loạt qua Discord
+async function sendDiscordSessionSummaryNotification(results) {
+  const webhook = getDiscordWebhook();
+  if (!webhook || !results || results.length === 0) return;
+
+  const avgScore = Math.round(results.reduce((acc, r) => acc + (r.score || 0), 0) / results.length);
+  const upgradedCount = results.filter(r => r.nextStage > r.oldStage).length;
+
+  const lines = results.slice(0, 8).map((r, i) => {
+    const change = r.nextStage > r.oldStage 
+      ? `🚀 **Lên Cấp ${r.nextStage}** (${r.tierInfo.name})` 
+      : (r.nextStage < r.oldStage ? `⚠️ Cấp ${r.nextStage}` : `⏸️ Giữ Cấp ${r.nextStage}`);
+    return `**${i + 1}. ${r.word}**: \`${r.score}/100đ\` • ${r.tierInfo.icon} ${change} • Ôn tiếp: *${r.tierInfo.intervalLabel}*`;
+  }).join('\n');
+
+  const payload = {
+    username: 'Grammar Lab IELTS',
+    avatar_url: 'https://ptduongczr1212.github.io/grammar-lab/icon-192.png',
+    embeds: [
+      {
+        title: `🏆 Tổng kết phiên ôn tập từ vựng Spaced Repetition (${results.length} từ)`,
+        description: `Chúc mừng bạn vừa hoàn thành phiên ôn tập tập trung trên Grammar Lab IELTS!`,
+        color: avgScore >= 65 ? 1947988 : 16744272,
+        fields: [
+          {
+            name: '📊 Thống kê phiên ôn',
+            value: `• Số từ đã làm: **${results.length} từ**\n• Điểm trung bình: **${avgScore}/100 điểm**\n• Số từ thăng hạng (+1): **${upgradedCount} từ**`,
+            inline: false
+          },
+          {
+            name: `📋 Danh sách kết quả chi tiết`,
+            value: lines + (results.length > 8 ? `\n*...và ${results.length - 8} từ khác.*` : ''),
+            inline: false
+          },
+          {
+            name: '🔗 Mở Grammar Lab để tiếp tục',
+            value: '[Vào Grammar Lab luyện dịch & cấu trúc](https://ptduongczr1212.github.io/grammar-lab/#/practice)',
+            inline: false
+          }
+        ],
+        footer: { text: 'Grammar Lab IELTS • Spaced Repetition Multi-Word Engine' },
+        timestamp: new Date().toISOString()
+      }
+    ]
+  };
+
+  try {
+    await sendDiscordNotification(payload);
+  } catch (err) {
+    console.warn('Lỗi gửi Discord tổng kết phiên:', err);
+  }
+}
+
 function initDiscordModalEvents() {
   const configBtn = $('discordConfigBtn');
   const modal = $('discordModal');
@@ -6100,6 +6483,38 @@ $('notifToggleBtn').onclick = async () => {
     modal.classList.add('open');
   }
 };
+
+function syncSrsToServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  const webhook = (localStorage.getItem('gl_discord_webhook') || '').trim();
+  const autoDiscord = localStorage.getItem('gl_discord_auto_notify') !== 'false';
+  const vocabList = Array.isArray(currentVocabNotebook) ? currentVocabNotebook.map(v => ({
+    word: v.word,
+    ipa: v.ipa || '',
+    pos: v.pos || '',
+    meaning: v.meaning || '',
+    srsStage: v.srsStage || 0,
+    nextReview: v.nextReview || 0
+  })) : [];
+
+  if (navigator.serviceWorker.controller) {
+    navigator.serviceWorker.controller.postMessage({
+      type: 'SYNC_SRS_DATA',
+      webhook: webhook,
+      autoDiscord: autoDiscord,
+      vocabList: vocabList
+    });
+  }
+
+  // Also register background periodic sync if supported by browser
+  navigator.serviceWorker.ready.then(reg => {
+    if ('periodicSync' in reg) {
+      reg.periodicSync.register('srs-due-check', {
+        minInterval: 60 * 60 * 1000 // 1 hour
+      }).catch(() => {});
+    }
+  }).catch(() => {});
+}
 
 function checkAndSendSrsNotification(forceTest = false) {
   const now = Date.now();
@@ -6767,6 +7182,15 @@ function initEvents() {
     navigator.clipboard.writeText(text).then(() => alert('Đã sao chép danh sách từ vựng vào Clipboard!'));
   };
 
+  const startDueReviewBtn = $('startDueVocabReviewBtn');
+  if (startDueReviewBtn) {
+    startDueReviewBtn.onclick = () => startBulkVocabReview('due');
+  }
+  const startAllReviewBtn = $('startAllVocabReviewBtn');
+  if (startAllReviewBtn) {
+    startAllReviewBtn.onclick = () => startBulkVocabReview('all');
+  }
+
   // Vocabulary & Collocation Hints Interactive Buttons
   const aiSuggestBtn = $('aiSuggestWordsBtn');
   if (aiSuggestBtn) {
@@ -6962,6 +7386,12 @@ window.addEventListener('DOMContentLoaded', () => {
     navigator.serviceWorker.register('./sw.js').then(reg => {
       console.log('Grammar Lab PWA Service Worker registered:', reg.scope);
       try { reg.update(); } catch {}
+      // Sync initial SRS data for background execution
+      setTimeout(() => {
+        if (typeof syncSrsToServiceWorker === 'function') {
+          syncSrsToServiceWorker();
+        }
+      }, 1500);
       reg.onupdatefound = () => {
         const installingWorker = reg.installing;
         if (installingWorker) {
