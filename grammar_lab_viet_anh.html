@@ -1011,8 +1011,8 @@
       <!-- Practice Mode Switcher Row -->
       <div class="sp-practice-modes-row" id="practiceModesRow" style="display:flex; align-items:center; gap:8px; margin-bottom:14px; overflow-x:auto; padding-bottom:4px;">
         <span style="font-size:11px; font-weight:800; color:var(--sp-subtext); text-transform:uppercase; letter-spacing:0.5px; white-space:nowrap;">Dạng bài:</span>
-        <button type="button" class="sp-chip active" id="modeBtn_translate" data-mode="translate">🎯 Dịch tình huống</button>
-        <button type="button" class="sp-chip" id="modeBtn_error_spot" data-mode="error_spot">🔍 Tìm & Sửa lỗi sai</button>
+        <button type="button" class="sp-chip active" id="modeBtn_speaking" data-mode="speaking">🎙️ Luyện Speaking (5 câu)</button>
+        <button type="button" class="sp-chip" id="modeBtn_error_spot" data-mode="error_spot">🔍 Tìm &amp; Sửa lỗi sai</button>
         <button type="button" class="sp-chip" id="modeBtn_transform" data-mode="transform">🔄 Viết lại câu nâng cao</button>
         <button type="button" class="sp-chip" id="modeBtn_cloze" data-mode="cloze">✍️ Điền khuyết theo ngữ cảnh</button>
       </div>
@@ -1020,10 +1020,11 @@
       <!-- Challenge Prompt Box -->
       <div class="sp-challenge-box">
         <div class="sp-challenge-top">
-          <span class="sp-challenge-tag" id="challengeModeTag">🎯 Đề bài dịch tình huống sang tiếng Anh</span>
+          <span class="sp-challenge-tag" id="challengeModeTag">🎙️ Luyện Speaking (5 câu tiếng Việt áp dụng thực tế)</span>
           <span id="aiGenBadge" style="display:none; font-size:11px; color:var(--sp-green); font-weight:700;">● Đề bài AI</span>
         </div>
-        <div class="sp-challenge-vi" id="promptVi">Đang tải đề bài...</div>
+        <div class="sp-challenge-vi" id="promptVi">Đang tải...</div>
+        <div id="speakingDrillsContainer" style="display:none; margin-top:14px;"></div>
         <div id="promptVocabHint" class="sp-vocab-hint" style="display:none"></div>
 
         <!-- Dedicated Vocabulary & Collocation Hints Section -->
@@ -3306,18 +3307,19 @@ function appendExtraVocabHints(newHints) {
 }
 
 // ----------------------------------------------------
-// DIVERSE PRACTICE MODES ENGINE (No more boring self-invented sentences!)
+// DIVERSE PRACTICE MODES ENGINE (Speaking 5-Sentences Default + Grammar Drills)
 // ----------------------------------------------------
-let currentPracticeMode = 'translate'; // 'translate' | 'error_spot' | 'transform' | 'cloze'
+let currentPracticeMode = 'speaking'; // 'speaking' | 'error_spot' | 'transform' | 'cloze'
+const speakingFetchInFlight = new Set();
 
 function getModeTitle(mode) {
   switch (mode) {
     case 'error_spot': return '🔍 Đề bài: Phát hiện & Sửa lỗi ngữ pháp';
     case 'transform': return '🔄 Đề bài: Tái cấu trúc câu nâng cao';
     case 'cloze': return '✍️ Đề bài: Điền khuyết theo ngữ cảnh';
-    case 'translate':
+    case 'speaking':
     default:
-      return '🎯 Đề bài: Dịch tình huống sang tiếng Anh';
+      return '🎙️ Luyện Speaking: 5 câu tiếng Việt phản xạ nói nhanh';
   }
 }
 
@@ -3326,14 +3328,13 @@ function getModePlaceholder(mode) {
     case 'error_spot': return 'Phát hiện lỗi sai và viết lại câu tiếng Anh chuẩn xác... (Nhấn Enter để chấm)';
     case 'transform': return 'Viết lại câu hoàn chỉnh áp dụng cấu trúc mục tiêu... (Nhấn Enter để chấm)';
     case 'cloze': return 'Nhập câu tiếng Anh hoàn chỉnh hoặc chia đúng dạng từ... (Nhấn Enter để chấm)';
-    case 'translate':
     default:
-      return 'Nhập câu tiếng Anh của bạn áp dụng cấu trúc trên... (Nhấn Enter để chấm)';
+      return 'Nhập câu tiếng Anh của bạn...';
   }
 }
 
 function updatePracticeModePills() {
-  const modes = ['translate', 'error_spot', 'transform', 'cloze'];
+  const modes = ['speaking', 'error_spot', 'transform', 'cloze'];
   modes.forEach(m => {
     const btn = $(`modeBtn_${m}`);
     if (btn) btn.classList.toggle('active', currentPracticeMode === m);
@@ -3341,7 +3342,7 @@ function updatePracticeModePills() {
 }
 
 function initPracticeModeEvents() {
-  const modes = ['translate', 'error_spot', 'transform', 'cloze'];
+  const modes = ['speaking', 'error_spot', 'transform', 'cloze'];
   modes.forEach(m => {
     const btn = $(`modeBtn_${m}`);
     if (btn) {
@@ -3349,9 +3350,9 @@ function initPracticeModeEvents() {
         if (currentPracticeMode === m) return;
         currentPracticeMode = m;
         renderCurrentStructure();
-        $('response').value = '';
-        $('aiFeedbackCard').style.display = 'none';
-        $('sampleAnswerCard').style.display = 'none';
+        if ($('response')) $('response').value = '';
+        if ($('aiFeedbackCard')) $('aiFeedbackCard').style.display = 'none';
+        if ($('sampleAnswerCard')) $('sampleAnswerCard').style.display = 'none';
         lastGradedResponse = null;
         lastGradedTrackKey = null;
         updateShortcutHint();
@@ -3419,56 +3420,92 @@ function sanitizeAlbumTracks() {
   }
 }
 
+function buildFallbackSpeakingSet(cur, album) {
+  const name = cur.name || 'cấu trúc này';
+  const norm = name.toLowerCase();
+  const baseFormula = cur.formula || name;
+  const ex = cur.example || '';
+  const hasRealVi = cur.defaultVi && !cur.defaultVi.toLowerCase().startsWith('hãy đặt') && !cur.defaultVi.toLowerCase().includes('đặt một câu') && !cur.defaultVi.toLowerCase().includes('hãy dịch một tình huống');
+
+  if (norm.includes('promotion') || norm.includes('ceo')) {
+    return [
+      { vi: 'Sau khi hoàn thành khóa học quản trị kinh doanh, anh ấy đã nộp đơn xin thăng chức lên vị trí Giám đốc điều hành.', hint: `Dùng cụm: "${name}" • finished the course / applied for a promotion to...`, en: ex || 'After completing the business management course, he applied for a promotion to the position of CEO.' },
+      { vi: 'Sau 5 năm làm việc chăm chỉ, tôi quyết định nộp đơn xin thăng chức lên vị trí Trưởng phòng.', hint: '5 years of hard work • decided to apply for a promotion to the position of Department Manager', en: 'After five years of hard work, I decided to apply for a promotion to the position of Department Manager.' },
+      { vi: 'Cô ấy rất hồi hộp khi vừa nộp đơn ứng tuyển lên vị trí Giám đốc Marketing vào tuần trước.', hint: 'nervous / excited • applied for a promotion to the position of Marketing Director last week', en: 'She was really excited when she applied for a promotion to the position of Marketing Director last week.' },
+      { vi: 'Đồng nghiệp của tôi đã chuẩn bị hồ sơ kỹ lưỡng trước khi nộp đơn xin lên chức Quản lý dự án.', hint: 'prepared carefully • before applying for a promotion to the position of Project Manager', en: 'My colleague prepared thoroughly before applying for a promotion to the position of Project Manager.' },
+      { vi: 'Cả nhóm đã tổ chức tiệc chúc mừng ngay khi nghe tin anh ấy đủ điều kiện nộp đơn xin lên vị trí Giám đốc điều hành.', hint: 'threw a party • qualified to apply for a promotion to the position of CEO', en: 'The whole team threw a party as soon as they heard he was qualified to apply for a promotion to the position of CEO.' }
+    ];
+  }
+
+  if (norm.includes('pregnant')) {
+    return [
+      { vi: 'Sau nhiều năm kiên trì chạy chữa, chị gái tôi cuối cùng cũng mang thai vào năm ngoái.', hint: 'after years of trying • finally became pregnant last year', en: 'After years of persistence, my sister finally became pregnant last year.' },
+      { vi: 'Cô ấy quyết định nghỉ việc căng thẳng để tập trung chăm sóc sức khỏe sau khi có bầu.', hint: 'quit her stressful job • after she became pregnant', en: 'She decided to quit her stressful job to take care of her health after she became pregnant.' },
+      { vi: 'Khi biết tin vợ mình mang thai, anh ấy đã vô cùng hạnh phúc.', hint: 'over the moon / thrilled • when his wife became pregnant', en: 'When he heard that his wife had become pregnant, he was over the moon.' },
+      { vi: 'Bác sĩ khuyên phụ nữ nên duy trì chế độ ăn uống lành mạnh trước và trong khi mang thai.', hint: 'maintain a healthy diet • before and after becoming pregnant', en: 'Doctors advise women to maintain a healthy diet before and after becoming pregnant.' },
+      { vi: 'Cặp đôi đã chuyển ra vùng ngoại ô yên tĩnh sống sau khi cô ấy có em bé.', hint: 'moved to the quiet suburbs • once she became pregnant', en: 'The couple moved to the quiet suburbs once she became pregnant.' }
+    ];
+  }
+
+  if (norm.includes('having')) {
+    return [
+      { vi: hasRealVi ? cur.defaultVi : 'Sau khi hoàn thành xong toàn bộ báo cáo, tôi quyết định tắt máy tính và đi nghỉ sớm.', hint: `Mở đầu bằng "${baseFormula}" (Having + V3/ed, S + V)`, en: ex || 'Having finished the entire report, I decided to shut down my computer and rest early.' },
+      { vi: 'Sau khi làm việc tại công ty cũ suốt 3 năm, anh ấy cảm thấy tự tin hơn khi đi phỏng vấn chỗ mới.', hint: 'Having worked at the previous company for three years, he felt...', en: 'Having worked at the previous company for three years, he felt more confident in the new interview.' },
+      { vi: 'Sau khi suy nghĩ kỹ lưỡng về chi phí, gia đình tôi đã chọn đi du lịch vào tháng tới.', hint: 'Having thought carefully about the cost, my family...', en: 'Having thought carefully about the cost, my family decided to travel next month.' },
+      { vi: 'Sau khi được đồng nghiệp hướng dẫn tận tình, bạn ấy đã nhanh chóng bắt kịp tiến độ dự án.', hint: 'Having been guided / Having received helpful guidance...', en: 'Having been carefully guided by her colleagues, she quickly caught up with the project schedule.' },
+      { vi: 'Sau khi bỏ ra hàng giờ tập luyện nói mỗi ngày, khả năng phản xạ tiếng Anh của tôi đã tiến bộ rõ rệt.', hint: 'Having practiced speaking for hours every day, my...', en: 'Having practiced speaking for hours every day, my English reflexes improved significantly.' }
+    ];
+  }
+
+  // Generic 5 practical spoken sentences applying `name` & `cur.example`
+  const hintCommon = `Áp dụng công thức: ${baseFormula}`;
+  return [
+    {
+      vi: hasRealVi ? cur.defaultVi : `Hãy diễn đạt tình huống chính dùng "${name}" như trong ví dụ mẫu.`,
+      hint: hintCommon,
+      en: ex || `We need to apply "${name}" naturally when speaking.`
+    },
+    {
+      vi: `Trong công việc hàng ngày, tôi thường dùng cách diễn đạt gắn với "${name}" khi trao đổi với đồng nghiệp.`,
+      hint: `${hintCommon} • ngữ cảnh: trao đổi công việc (discuss with colleagues)`,
+      en: ex ? ex : `At work, I often express ideas using "${name}" when talking with colleagues.`
+    },
+    {
+      vi: `Tuần trước, một người bạn của tôi cũng rơi vào tình huống tương tự cần diễn tả bằng "${name}".`,
+      hint: `${hintCommon} • ngữ cảnh: kể chuyện bạn bè (last week / similar situation)`,
+      en: ex ? ex : `Last week, a friend of mine experienced something we can describe with "${name}".`
+    },
+    {
+      vi: `Nếu chuẩn bị kỹ hơn từ đầu, mọi chuyện có lẽ đã diễn ra thuận lợi hơn (dùng "${name}").`,
+      hint: `${hintCommon} • ngữ cảnh: chia sẻ kinh nghiệm thực tế`,
+      en: ex ? ex : `With better preparation from the start, applying "${name}" becomes effortless.`
+    },
+    {
+      vi: `Trong tương lai, tôi muốn dùng thành thạo "${name}" để nói tiếng Anh tự nhiên như người bản xứ.`,
+      hint: `${hintCommon} • ngữ cảnh: mục tiêu giao tiếp`,
+      en: ex ? ex : `In the future, I want to use "${name}" fluently in real conversations.`
+    }
+  ];
+}
+
 function getSmartExerciseForTrack(cur, album, mode) {
   const promptKey = `${album.id}_${cur.id || currentTrackIndex}_${mode}`;
-  const legacyKey = `${album.id}_${cur.id || currentTrackIndex}`;
-  
+
+  if (mode === 'speaking') {
+    const cached = generatedExercises[promptKey];
+    if (cached && Array.isArray(cached.sentences) && cached.sentences.length > 0) {
+      return { sentences: cached.sentences, isAiGen: true, note: cur.note };
+    }
+    return { sentences: buildFallbackSpeakingSet(cur, album), isAiGen: false, note: cur.note };
+  }
+
   if (generatedExercises[promptKey] && generatedExercises[promptKey].vi) {
     return { ...generatedExercises[promptKey], isAiGen: true };
-  }
-  if (mode === 'translate' && generatedExercises[legacyKey] && generatedExercises[legacyKey].vi) {
-    return { ...generatedExercises[legacyKey], isAiGen: true };
   }
 
   const name = cur.name || 'cấu trúc này';
   const ex = cur.example || '';
   const note = cur.note || '';
-
-  const hasRealVi = cur.defaultVi && !cur.defaultVi.toLowerCase().startsWith('hãy đặt') && !cur.defaultVi.toLowerCase().includes('đặt một câu');
-
-  if (mode === 'translate') {
-    if (hasRealVi) {
-      return {
-        vi: cur.defaultVi,
-        en: cur.example || cur.formula,
-        note: cur.note,
-        isAiGen: false
-      };
-    }
-
-    let situationVi = '';
-    const normName = name.toLowerCase();
-    if (normName.includes('pregnant')) {
-      situationVi = 'Sau nhiều năm kiên trì chữa trị và hy vọng, người phụ nữ cuối cùng đã mang thai ở tuổi 38.';
-    } else if (normName.includes('massive scale')) {
-      situationVi = 'Chính phủ đã triển khai một chiến dịch tiêm chủng trên quy mô lớn để bảo vệ sức khỏe cộng đồng.';
-    } else if (normName.includes('having been')) {
-      situationVi = 'Sau khi được đào tạo bài bản trong quân ngũ, anh ấy đã dễ dàng thích nghi với môi trường làm việc kỷ luật.';
-    } else if (normName.includes('subject-verb') || normName.includes('agreement')) {
-      situationVi = 'Sự gia tăng nhanh chóng của lượng phương tiện cá nhân trong thập kỷ qua đã gây ra áp lực nặng nề lên hạ tầng giao thông đô thị.';
-    } else if (ex) {
-      situationVi = `Hãy dịch một tình huống học thuật diễn đạt ý sau sang tiếng Anh dùng "${name}":\n"${ex}"`;
-    } else {
-      situationVi = `Một nhà nghiên cứu muốn nhấn mạnh vai trò của việc áp dụng "${name}" trong thực tiễn. Hãy dịch một câu thể hiện quan điểm này sang tiếng Anh.`;
-    }
-
-    return {
-      vi: situationVi,
-      en: cur.example || cur.formula,
-      note: cur.note,
-      isAiGen: false
-    };
-  }
 
   if (mode === 'error_spot') {
     let wrongSentence = '';
@@ -3575,6 +3612,144 @@ function getSmartExerciseForTrack(cur, album, mode) {
   };
 }
 
+function renderSpeakingDrills(sentences, cur, isAiGen = false, isFetchingAi = false) {
+  const container = $('speakingDrillsContainer');
+  if (!container) return;
+
+  const list = Array.isArray(sentences) ? sentences.slice(0, 5) : [];
+  container.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+      <div style="font-size:12px; color:var(--sp-subtext);">
+        🗣️ Nhìn từng câu tiếng Việt và nói thành tiếng bằng tiếng Anh áp dụng <strong style="color:#fff;">"${escapeHtml(cur.name)}"</strong>
+        ${isFetchingAi ? `<span style="color:var(--sp-green); margin-left:6px; font-weight:700;">⏳ AI đang tạo 5 câu sát thực tế...</span>` : ''}
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" id="toggleAllSpeakingHintsBtn" class="sp-pill" style="padding:3px 10px; font-size:11px; background:rgba(255,164,43,0.12); border-color:rgba(255,164,43,0.35); color:var(--sp-orange); cursor:pointer;">💡 Hiện tất cả gợi ý</button>
+        <button type="button" id="toggleAllSpeakingAnsBtn" class="sp-pill" style="padding:3px 10px; font-size:11px; background:rgba(29,185,84,0.12); border-color:rgba(29,185,84,0.35); color:var(--sp-green); cursor:pointer;">👁️ Hiện tất cả đáp án</button>
+      </div>
+    </div>
+
+    <div style="display:grid; gap:10px;">
+      ${list.map((item, idx) => `
+        <div class="sp-speak-card" style="background:#141414; border:1px solid rgba(255,255,255,0.09); border-radius:10px; padding:13px 15px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+            <div style="flex:1; min-width:220px;">
+              <div style="font-size:11px; font-weight:800; color:var(--sp-green); text-transform:uppercase; margin-bottom:4px;">
+                Câu ${idx + 1} / ${list.length}
+              </div>
+              <div style="font-size:15px; font-weight:700; color:#fff; line-height:1.45;">
+                ${escapeHtml(item.vi || '')}
+              </div>
+            </div>
+            <div style="display:flex; gap:6px; flex-shrink:0; flex-wrap:wrap;">
+              <button type="button" class="sp-btn-secondary speak-hint-btn" data-idx="${idx}" style="padding:5px 11px; font-size:11.5px; border-color:rgba(255,164,43,0.45); color:var(--sp-orange);">
+                💡 Gợi ý
+              </button>
+              <button type="button" class="sp-btn-secondary speak-ans-btn" data-idx="${idx}" style="padding:5px 11px; font-size:11.5px; border-color:rgba(29,185,84,0.45); color:var(--sp-green);">
+                👁️ Hiện đáp án
+              </button>
+            </div>
+          </div>
+
+          <div class="speak-hint-box" id="speakHintBox_${idx}" style="display:none; margin-top:10px; padding:8px 11px; background:rgba(255,164,43,0.08); border-left:3px solid var(--sp-orange); border-radius:0 6px 6px 0; font-size:12.5px; color:#fde68a; line-height:1.45;">
+            <strong>💡 Gợi ý nói:</strong> ${escapeHtml(item.hint || `Áp dụng công thức: ${cur.formula || cur.name}`)}
+          </div>
+
+          <div class="speak-ans-box" id="speakAnsBox_${idx}" style="display:none; margin-top:8px; padding:9px 12px; background:rgba(29,185,84,0.08); border-left:3px solid var(--sp-green); border-radius:0 6px 6px 0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div>
+                <div style="font-size:11px; font-weight:800; color:var(--sp-green); text-transform:uppercase; margin-bottom:2px;">✅ Đáp án Speaking mẫu:</div>
+                <div style="font-size:14px; font-weight:700; color:#fff; line-height:1.45;">"${escapeHtml(item.en || '')}"</div>
+              </div>
+              <button type="button" class="sp-pill speak-audio-btn" data-idx="${idx}" style="padding:4px 10px; font-size:11.5px; cursor:pointer;">🔊 Nghe đọc</button>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  container.querySelectorAll('.speak-hint-btn').forEach(btn => {
+    btn.onclick = () => {
+      const idx = btn.dataset.idx;
+      const box = $(`speakHintBox_${idx}`);
+      if (!box) return;
+      const showing = box.style.display !== 'none';
+      box.style.display = showing ? 'none' : 'block';
+      btn.textContent = showing ? '💡 Gợi ý' : '🙈 Ẩn gợi ý';
+    };
+  });
+
+  container.querySelectorAll('.speak-ans-btn').forEach(btn => {
+    btn.onclick = () => {
+      const idx = btn.dataset.idx;
+      const box = $(`speakAnsBox_${idx}`);
+      if (!box) return;
+      const showing = box.style.display !== 'none';
+      box.style.display = showing ? 'none' : 'block';
+      btn.textContent = showing ? '👁️ Hiện đáp án' : '🙈 Ẩn đáp án';
+    };
+  });
+
+  container.querySelectorAll('.speak-audio-btn').forEach(btn => {
+    btn.onclick = () => {
+      const idx = parseInt(btn.dataset.idx, 10);
+      const item = list[idx];
+      if (item && item.en) playWordAudio(null, item.en, 'en');
+    };
+  });
+
+  let allHintsShown = false;
+  if ($('toggleAllSpeakingHintsBtn')) {
+    $('toggleAllSpeakingHintsBtn').onclick = () => {
+      allHintsShown = !allHintsShown;
+      container.querySelectorAll('.speak-hint-box').forEach(b => { b.style.display = allHintsShown ? 'block' : 'none'; });
+      container.querySelectorAll('.speak-hint-btn').forEach(b => { b.textContent = allHintsShown ? '🙈 Ẩn gợi ý' : '💡 Gợi ý'; });
+      $('toggleAllSpeakingHintsBtn').textContent = allHintsShown ? '🙈 Ẩn tất cả gợi ý' : '💡 Hiện tất cả gợi ý';
+    };
+  }
+
+  let allAnsShown = false;
+  if ($('toggleAllSpeakingAnsBtn')) {
+    $('toggleAllSpeakingAnsBtn').onclick = () => {
+      allAnsShown = !allAnsShown;
+      container.querySelectorAll('.speak-ans-box').forEach(b => { b.style.display = allAnsShown ? 'block' : 'none'; });
+      container.querySelectorAll('.speak-ans-btn').forEach(b => { b.textContent = allAnsShown ? '🙈 Ẩn đáp án' : '👁️ Hiện đáp án'; });
+      $('toggleAllSpeakingAnsBtn').textContent = allAnsShown ? '🙈 Ẩn tất cả đáp án' : '👁️ Hiện tất cả đáp án';
+    };
+  }
+}
+
+async function autoFetchSpeakingDrillsIfNeeded(cur, album) {
+  const apiKey = getApiKey();
+  if (!apiKey || !cur || !album) return;
+  const promptKey = `${album.id}_${cur.id || currentTrackIndex}_speaking`;
+  const existing = generatedExercises[promptKey];
+  if (existing && Array.isArray(existing.sentences) && existing.sentences.length === 5) return;
+  if (speakingFetchInFlight.has(promptKey)) return;
+
+  speakingFetchInFlight.add(promptKey);
+  try {
+    const res = await fetchSpeaking5SentencesFromAi(cur);
+    if (res && Array.isArray(res.sentences) && res.sentences.length > 0) {
+      generatedExercises[promptKey] = res;
+      saveState();
+      // Only re-render if user is still viewing the same track & speaking mode
+      const nowAlb = getCurrentAlbum();
+      const nowCur = getCurrentTrack();
+      const nowKey = `${nowAlb.id}_${nowCur.id || currentTrackIndex}_speaking`;
+      if (currentPracticeMode === 'speaking' && nowKey === promptKey) {
+        renderSpeakingDrills(res.sentences, nowCur, true, false);
+        $('aiGenBadge').style.display = 'inline-block';
+      }
+    }
+  } catch (err) {
+    console.warn('Auto fetch speaking 5 sentences failed:', err);
+  } finally {
+    speakingFetchInFlight.delete(promptKey);
+  }
+}
+
 function renderCurrentStructure() {
   const album = getCurrentAlbum();
   const cur = getCurrentTrack();
@@ -3589,7 +3764,7 @@ function renderCurrentStructure() {
 
   // Formula & Guidance
   $('structFormula').textContent = cur.formula;
-  $('structNote').textContent = cur.note || 'Áp dụng công thức trên vào câu dịch.';
+  $('structNote').textContent = cur.note || 'Áp dụng công thức trên vào phản xạ nói.';
   $('structExample').textContent = cur.example ? `↳ Ví dụ: ${cur.example}` : '';
 
   // Bottom dock
@@ -3599,18 +3774,43 @@ function renderCurrentStructure() {
   // Update Practice Mode Pills
   updatePracticeModePills();
 
-  // Challenge Prompt
+  const isSpeakingMode = currentPracticeMode === 'speaking';
   const smartEx = getSmartExerciseForTrack(cur, album, currentPracticeMode);
   const modeTagEl = $('challengeModeTag');
   if (modeTagEl) modeTagEl.textContent = getModeTitle(currentPracticeMode);
-  $('promptVi').textContent = smartEx.vi;
-  $('aiGenBadge').style.display = smartEx.isAiGen ? 'inline-block' : 'none';
-  renderWordHints(cur, smartEx);
-  $('sampleEnText').textContent = smartEx.en || cur.example;
-  $('sampleNoteText').textContent = smartEx.note || cur.note;
 
-  // Placeholder
-  $('response').placeholder = getModePlaceholder(currentPracticeMode);
+  // Toggle Writing/Translation form vs Speaking 5-Sentence view ("bỏ phần dịch đi")
+  if ($('exerciseForm')) $('exerciseForm').style.display = isSpeakingMode ? 'none' : 'block';
+  if ($('mainSubmitBtn')) $('mainSubmitBtn').style.display = isSpeakingMode ? 'none' : 'inline-flex';
+  if ($('toggleSampleBtn')) $('toggleSampleBtn').style.display = isSpeakingMode ? 'none' : 'inline-flex';
+  if ($('genNewChallengeBtn')) {
+    $('genNewChallengeBtn').textContent = isSpeakingMode ? '✨ Đổi 5 câu Speaking (AI)' : '✨ Đổi đề bài (AI)';
+  }
+  if ($('aiFeedbackCard') && isSpeakingMode) $('aiFeedbackCard').style.display = 'none';
+  if ($('sampleAnswerCard') && isSpeakingMode) $('sampleAnswerCard').style.display = 'none';
+
+  if (isSpeakingMode) {
+    $('promptVi').style.display = 'none';
+    if ($('vocabHintsContainer')) $('vocabHintsContainer').style.display = 'none';
+    if ($('promptVocabHint')) $('promptVocabHint').style.display = 'none';
+    if ($('speakingDrillsContainer')) $('speakingDrillsContainer').style.display = 'block';
+    const promptKey = `${album.id}_${cur.id || currentTrackIndex}_speaking`;
+    const willAutoFetch = !!getApiKey() && !(generatedExercises[promptKey] && Array.isArray(generatedExercises[promptKey].sentences) && generatedExercises[promptKey].sentences.length === 5);
+    renderSpeakingDrills(smartEx.sentences || [], cur, smartEx.isAiGen, willAutoFetch);
+    if (willAutoFetch) {
+      autoFetchSpeakingDrillsIfNeeded(cur, album);
+    }
+    $('aiGenBadge').style.display = smartEx.isAiGen ? 'inline-block' : 'none';
+  } else {
+    $('promptVi').style.display = 'block';
+    if ($('speakingDrillsContainer')) $('speakingDrillsContainer').style.display = 'none';
+    $('promptVi').textContent = smartEx.vi;
+    $('aiGenBadge').style.display = smartEx.isAiGen ? 'inline-block' : 'none';
+    renderWordHints(cur, smartEx);
+    $('sampleEnText').textContent = smartEx.en || cur.example;
+    $('sampleNoteText').textContent = smartEx.note || cur.note;
+    $('response').placeholder = getModePlaceholder(currentPracticeMode);
+  }
 
   // Personal Notes
   const curNoteKey = getNoteKey(cur);
@@ -3781,8 +3981,35 @@ $('closeAddStructBtn').onclick = () => $('addStructModal').classList.remove('ope
 $('cancelAddStructBtn').onclick = () => $('addStructModal').classList.remove('open');
 
 // ----------------------------------------------------
-// AI GENERATE CHALLENGE FOR ACTIVE TRACK
+// AI GENERATE CHALLENGE / 5 SPEAKING SENTENCES FOR ACTIVE TRACK
 // ----------------------------------------------------
+async function fetchSpeaking5SentencesFromAi(cur) {
+  const prompt = `Bạn là Huấn luyện viên Giao tiếp & Speaking Tiếng Anh Thực Chiến.
+Người học đang muốn phản xạ nói (Speaking) thành thạo cấu trúc / cụm từ này:
+- Cấu trúc/Cụm mục tiêu: "${cur.name}"
+- Công thức: "${cur.formula}"
+- Ví dụ gốc: "${cur.example || ''}"
+
+Hãy tạo ĐÚNG 5 câu tiếng Việt KHÁC NHAU (ngắn gọn, tự nhiên, đời thường/công việc/học tập — KHÔNG viết câu văn sách vở dài lê thê!) đều áp dụng đúng cấu trúc/cụm "${cur.name}" để người học nhìn câu tiếng Việt là bật nói ra tiếng Anh ngay:
+- Với mỗi câu, trả về:
+  - "vi": Câu tiếng Việt tự nhiên, dễ nói thành tiếng (độ dài vừa phải 10-20 chữ tiếng Việt).
+  - "hint": Gợi ý 2-3 từ khóa tiếng Anh hoặc khung ghép câu để người học dễ bật ra khi bí (VD: "decided to / apply for a promotion to...").
+  - "en": Đáp án câu tiếng Anh Speaking tự nhiên, chuẩn xác nhất áp dụng cấu trúc "${cur.name}".
+
+Trả về DUY NHẤT JSON hợp lệ (không bọc markdown):
+{
+  "mode": "speaking",
+  "sentences": [
+    { "vi": "Câu tiếng Việt 1...", "hint": "từ khóa gợi ý 1...", "en": "English speaking answer 1..." },
+    { "vi": "Câu tiếng Việt 2...", "hint": "từ khóa gợi ý 2...", "en": "English speaking answer 2..." },
+    { "vi": "Câu tiếng Việt 3...", "hint": "từ khóa gợi ý 3...", "en": "English speaking answer 3..." },
+    { "vi": "Câu tiếng Việt 4...", "hint": "từ khóa gợi ý 4...", "en": "English speaking answer 4..." },
+    { "vi": "Câu tiếng Việt 5...", "hint": "từ khóa gợi ý 5...", "en": "English speaking answer 5..." }
+  ]
+}`;
+  return await callGeminiApiWithFallback(prompt, 'Chỉ trả về JSON hợp lệ.');
+}
+
 async function generateNewChallenge() {
   const apiKey = getApiKey();
   if (!apiKey) {
@@ -3795,7 +4022,30 @@ async function generateNewChallenge() {
   const btn = $('genNewChallengeBtn');
   const origText = btn.textContent;
   btn.disabled = true;
-  btn.textContent = '✨ Đang tạo đề mới...';
+  btn.textContent = currentPracticeMode === 'speaking' ? '✨ Đang tạo 5 câu Speaking...' : '✨ Đang tạo đề mới...';
+
+  if (currentPracticeMode === 'speaking') {
+    try {
+      const res = await fetchSpeaking5SentencesFromAi(cur);
+      if (res && Array.isArray(res.sentences) && res.sentences.length > 0) {
+        const promptKey = `${album.id}_${cur.id || currentTrackIndex}_speaking`;
+        generatedExercises[promptKey] = res;
+        saveState();
+        renderCurrentStructure();
+        showToast('🎙️ Đã cập nhật 5 câu Speaking mới!');
+      }
+    } catch (err) {
+      let msg = err.message || 'Lỗi kết nối AI';
+      if ((err.message || '').toLowerCase().includes('resource_exhausted')) {
+        msg = 'Máy chủ Google AI đang tạm bận (Resource exhausted). Vui lòng thử lại sau vài giây!';
+      }
+      showToast('⚠️ ' + msg);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '✨ Đổi 5 câu Speaking (AI)';
+    }
+    return;
+  }
 
   let modeInstruction = '';
   if (currentPracticeMode === 'error_spot') {
@@ -3812,21 +4062,13 @@ Cho 1 câu gốc học thuật và 1 cụm từ bắt đầu bắt buộc để 
 - "en": "Câu viết lại hoàn chỉnh chuẩn xác sử dụng đúng cấu trúc"
 - "vocab_hints": "Từ vựng trọng tâm"
 - "note": "Công thức chuyển đổi ngữ pháp"`;
-  } else if (currentPracticeMode === 'cloze') {
+  } else {
     modeInstruction = `DẠNG BÀI: ĐIỀN KHUYẾT THEO NGỮ CẢNH (Contextual Cloze / Completion).
 Tạo 1 câu tiếng Anh học thuật IELTS hoàn chỉnh có 1 chỗ trống [_____] (kèm từ gốc trong ngoặc) để học viên chia đúng thì và dạng của cấu trúc "${cur.name}".
 - "vi": "Chia đúng dạng và thì của cấu trúc trong ngoặc để hoàn thành câu:\n\"[Câu tiếng Anh có chỗ trống [_____ (từ gốc)]]\""
 - "en": "Câu tiếng Anh hoàn chỉnh sau khi điền đúng"
 - "vocab_hints": "Từ vựng liên quan"
 - "note": "Giải thích vì sao chia thì/dạng từ như vậy"`;
-  } else {
-    modeInstruction = `DẠNG BÀI: DỊCH TÌNH HUỐNG THỰC TẾ SANG TIẾNG ANH (Contextual Translation).
-Tạo 1 câu tình huống tiếng Việt cụ thể, sinh động (chủ đề IELTS: đời sống, giáo dục, kinh tế, công việc, khoa học) để người học dịch sang tiếng Anh sử dụng đúng cấu trúc "${cur.name}".
-TUYỆT ĐỐI KHÔNG ra đề chung chung kiểu "Hãy đặt một câu...". Hãy viết một câu tình huống tiếng Việt cụ thể, hấp dẫn!
-- "vi": "Câu tình huống tiếng Việt cụ thể và giàu hình ảnh"
-- "en": "Câu tiếng Anh dịch mẫu chuẩn xác sử dụng đúng cấu trúc"
-- "vocab_hints": "1-2 từ vựng gợi ý (VD: significant (adj), approach (v))"
-- "note": "Cách áp dụng công thức vào câu này"`;
   }
 
   const prompt = `Bạn là Chuyên gia Khảo thí Ngữ pháp IELTS.
@@ -3986,6 +4228,11 @@ function autoAddMistakesToAlbum(fixes, cur, promptVi, userSentence) {
 // SUBMIT EXERCISE (ENTER TO SUBMIT + MISTAKE TRACKER)
 // ----------------------------------------------------
 async function submitExercise(forceRetryAi = false) {
+  if (currentPracticeMode === 'speaking') {
+    const toggleAllBtn = $('toggleAllSpeakingAnsBtn');
+    if (toggleAllBtn) toggleAllBtn.click();
+    return;
+  }
   const resp = $('response').value.trim();
   if (!resp) {
     alert('Vui lòng nhập câu tiếng Anh của bạn trước khi chấm bài.');
