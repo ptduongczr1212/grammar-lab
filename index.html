@@ -3667,7 +3667,12 @@ function renderSpeakingDrills(sentences, cur, isAiGen = false, isFetchingAi = fa
         </div>
       `).join('')}
     </div>
+    <div style="font-size:11.5px; color:var(--sp-subtext); margin-top:10px;">
+      💡 Phím tắt nhanh: Nhấn <span class="sp-kbd">Enter</span> lần 1 để <strong>Hiện tất cả đáp án</strong> • Nhấn <span class="sp-kbd">Enter</span> lần 2 để <strong>Đổi 5 câu Speaking mới (AI)</strong>.
+    </div>
   `;
+
+  container.dataset.allAnsShown = 'false';
 
   container.querySelectorAll('.speak-hint-btn').forEach(btn => {
     btn.onclick = () => {
@@ -3713,6 +3718,7 @@ function renderSpeakingDrills(sentences, cur, isAiGen = false, isFetchingAi = fa
   if ($('toggleAllSpeakingAnsBtn')) {
     $('toggleAllSpeakingAnsBtn').onclick = () => {
       allAnsShown = !allAnsShown;
+      container.dataset.allAnsShown = allAnsShown ? 'true' : 'false';
       container.querySelectorAll('.speak-ans-box').forEach(b => { b.style.display = allAnsShown ? 'block' : 'none'; });
       container.querySelectorAll('.speak-ans-btn').forEach(b => { b.textContent = allAnsShown ? '🙈 Ẩn đáp án' : '👁️ Hiện đáp án'; });
       $('toggleAllSpeakingAnsBtn').textContent = allAnsShown ? '🙈 Ẩn tất cả đáp án' : '👁️ Hiện tất cả đáp án';
@@ -3983,17 +3989,38 @@ $('cancelAddStructBtn').onclick = () => $('addStructModal').classList.remove('op
 // ----------------------------------------------------
 // AI GENERATE CHALLENGE / 5 SPEAKING SENTENCES FOR ACTIVE TRACK
 // ----------------------------------------------------
-async function fetchSpeaking5SentencesFromAi(cur) {
+const DIVERSE_CHALLENGE_TOPICS = [
+  'Công việc & Sự nghiệp (Deadline, phỏng vấn, thăng chức)',
+  'Công nghệ & Mạng xã hội',
+  'Môi trường & Biến đổi khí hậu',
+  'Giáo dục & Học kỹ năng mới',
+  'Sức khỏe & Thói quen sống lành mạnh',
+  'Tài chính cá nhân & Đầu tư',
+  'Du lịch, Văn hóa & Trải nghiệm',
+  'Gia đình & Các mối quan hệ',
+  'Kinh doanh & Khởi nghiệp',
+  'Giao thông & Đời sống đô thị'
+];
+
+let isGeneratingChallenge = false;
+
+async function fetchSpeaking5SentencesFromAi(cur, prevSentences = []) {
+  const randomTopic = DIVERSE_CHALLENGE_TOPICS[Math.floor(Math.random() * DIVERSE_CHALLENGE_TOPICS.length)];
+  const avoidText = prevSentences.length > 0
+    ? `\n⚠️ TUYỆT ĐỐI KHÔNG lặp lại hoặc viết na ná bộ 5 câu cũ này:\n${prevSentences.map((s, i) => `${i + 1}. ${s.vi || ''}`).join('\n')}`
+    : '';
+
   const prompt = `Bạn là Huấn luyện viên Giao tiếp & Speaking Tiếng Anh Thực Chiến.
 Người học đang muốn phản xạ nói (Speaking) thành thạo cấu trúc / cụm từ này:
 - Cấu trúc/Cụm mục tiêu: "${cur.name}"
 - Công thức: "${cur.formula}"
 - Ví dụ gốc: "${cur.example || ''}"
+- Trọng tâm chủ đề đợt này (hãy biến hóa đa dạng xung quanh đây): ${randomTopic} (Mã ngẫu nhiên #${Date.now() % 9999})${avoidText}
 
-Hãy tạo ĐÚNG 5 câu tiếng Việt KHÁC NHAU (ngắn gọn, tự nhiên, đời thường/công việc/học tập — KHÔNG viết câu văn sách vở dài lê thê!) đều áp dụng đúng cấu trúc/cụm "${cur.name}" để người học nhìn câu tiếng Việt là bật nói ra tiếng Anh ngay:
+Hãy tạo ĐÚNG 5 câu tiếng Việt HOÀN TOÀN MỚI & KHÁC NHAU (ngắn gọn, tự nhiên, dễ nói — KHÔNG viết câu văn sách vở dài lê thê!) đều áp dụng đúng cấu trúc/cụm "${cur.name}" để người học nhìn câu tiếng Việt là bật nói ra tiếng Anh ngay:
 - Với mỗi câu, trả về:
   - "vi": Câu tiếng Việt tự nhiên, dễ nói thành tiếng (độ dài vừa phải 10-20 chữ tiếng Việt).
-  - "hint": Gợi ý 2-3 từ khóa tiếng Anh hoặc khung ghép câu để người học dễ bật ra khi bí (VD: "decided to / apply for a promotion to...").
+  - "hint": Gợi ý 2-3 từ khóa tiếng Anh hoặc khung ghép câu để người học dễ bật ra khi bí.
   - "en": Đáp án câu tiếng Anh Speaking tự nhiên, chuẩn xác nhất áp dụng cấu trúc "${cur.name}".
 
 Trả về DUY NHẤT JSON hợp lệ (không bọc markdown):
@@ -4011,28 +4038,33 @@ Trả về DUY NHẤT JSON hợp lệ (không bọc markdown):
 }
 
 async function generateNewChallenge() {
+  if (isGeneratingChallenge) return;
   const apiKey = getApiKey();
   if (!apiKey) {
     $('apiModal').classList.add('open');
     return alert('Vui lòng kết nối Gemini API để tự động sinh đề bài.');
   }
 
+  isGeneratingChallenge = true;
   const album = getCurrentAlbum();
   const cur = getCurrentTrack();
   const btn = $('genNewChallengeBtn');
   const origText = btn.textContent;
   btn.disabled = true;
-  btn.textContent = currentPracticeMode === 'speaking' ? '✨ Đang tạo 5 câu Speaking...' : '✨ Đang tạo đề mới...';
+  btn.textContent = currentPracticeMode === 'speaking' ? '✨ Đang tạo 5 câu Speaking mới...' : '✨ Đang tạo đề mới...';
 
   if (currentPracticeMode === 'speaking') {
     try {
-      const res = await fetchSpeaking5SentencesFromAi(cur);
+      const promptKey = `${album.id}_${cur.id || currentTrackIndex}_speaking`;
+      const prevSentences = (generatedExercises[promptKey] && Array.isArray(generatedExercises[promptKey].sentences))
+        ? generatedExercises[promptKey].sentences
+        : [];
+      const res = await fetchSpeaking5SentencesFromAi(cur, prevSentences);
       if (res && Array.isArray(res.sentences) && res.sentences.length > 0) {
-        const promptKey = `${album.id}_${cur.id || currentTrackIndex}_speaking`;
         generatedExercises[promptKey] = res;
         saveState();
         renderCurrentStructure();
-        showToast('🎙️ Đã cập nhật 5 câu Speaking mới!');
+        showToast('🎙️ Đã cập nhật 5 câu Speaking mới hoàn toàn!');
       }
     } catch (err) {
       let msg = err.message || 'Lỗi kết nối AI';
@@ -4041,39 +4073,48 @@ async function generateNewChallenge() {
       }
       showToast('⚠️ ' + msg);
     } finally {
+      isGeneratingChallenge = false;
       btn.disabled = false;
       btn.textContent = '✨ Đổi 5 câu Speaking (AI)';
     }
     return;
   }
 
+  const promptKey = `${album.id}_${cur.id || currentTrackIndex}_${currentPracticeMode}`;
+  const prevVi = (($('promptVi') ? $('promptVi').textContent : '') || (generatedExercises[promptKey]?.vi || '')).trim();
+  const randomTopic = DIVERSE_CHALLENGE_TOPICS[Math.floor(Math.random() * DIVERSE_CHALLENGE_TOPICS.length)];
+  const avoidInstruction = prevVi
+    ? `\n⚠️ BẮT BUỘC TẠO ĐỀ MỚI 100%: Chủ đề mới gợi ý là "${randomTopic}" (seed #${Date.now() % 9999}). TUYỆT ĐỐI KHÔNG lặp lại, KHÔNG dùng lại bối cảnh hay câu cũ này:\n"${prevVi.slice(0, 220)}"`
+    : `\nChủ đề mới: "${randomTopic}" (seed #${Date.now() % 9999})`;
+
   let modeInstruction = '';
   if (currentPracticeMode === 'error_spot') {
     modeInstruction = `DẠNG BÀI: TÌM & SỬA LỖI NGỮ PHÁP (Error Spotting & Correction).
-Tạo 1 câu tiếng Anh học thuật IELTS dài 18-26 từ có chứa lỗi sai ngữ pháp cố tình liên quan trực tiếp đến cấu trúc/cụm từ "${cur.name}" (ví dụ: chia sai thì, dùng sai từ loại, hoặc trật tự từ đảo ngữ sai).
-- "vi": "Phát hiện lỗi sai ngữ pháp trong câu sau và viết lại câu chuẩn xác:\n\"[câu tiếng Anh chứa lỗi sai cố tình]\""
-- "en": "Câu tiếng Anh đã sửa hoàn chỉnh chuẩn Band 8.0"
-- "vocab_hints": "1-2 từ vựng học thuật trong câu"
+Tạo 1 câu tiếng Anh mới hoàn toàn dài 16-24 từ có chứa lỗi sai ngữ pháp cố tình liên quan trực tiếp đến cấu trúc/cụm từ "${cur.name}" (ví dụ: chia sai thì, sai giới từ, dùng sai từ loại, hoặc sai trật tự từ đảo ngữ).
+- "vi": "Phát hiện lỗi sai ngữ pháp trong câu sau và viết lại câu chuẩn xác:\\n\\"[câu tiếng Anh chứa lỗi sai cố tình]\\""
+- "en": "Câu tiếng Anh đã sửa hoàn chỉnh chuẩn"
+- "vocab_hints": "1-2 từ vựng trọng tâm trong câu"
 - "note": "Chỉ rõ câu ban đầu sai ở đâu và nguyên lý ngữ pháp đúng"`;
   } else if (currentPracticeMode === 'transform') {
     modeInstruction = `DẠNG BÀI: TÁI CẤU TRÚC CÂU NÂNG CAO (Sentence Transformation).
-Cho 1 câu gốc học thuật và 1 cụm từ bắt đầu bắt buộc để học viên viết lại câu áp dụng cấu trúc "${cur.name}".
-- "vi": "Viết lại câu sau bắt đầu bằng '[Lead-in phrase...]', sử dụng cấu trúc '${cur.name}':\n\"[Câu gốc tiếng Anh]\""
+Cho 1 câu gốc mới hoàn toàn và 1 cụm từ bắt đầu bắt buộc để học viên viết lại câu áp dụng cấu trúc "${cur.name}".
+- "vi": "Viết lại câu sau bắt đầu bằng '[Lead-in phrase...]', sử dụng cấu trúc '${cur.name}':\\n\\"[Câu gốc tiếng Anh]\\""
 - "en": "Câu viết lại hoàn chỉnh chuẩn xác sử dụng đúng cấu trúc"
 - "vocab_hints": "Từ vựng trọng tâm"
 - "note": "Công thức chuyển đổi ngữ pháp"`;
   } else {
     modeInstruction = `DẠNG BÀI: ĐIỀN KHUYẾT THEO NGỮ CẢNH (Contextual Cloze / Completion).
-Tạo 1 câu tiếng Anh học thuật IELTS hoàn chỉnh có 1 chỗ trống [_____] (kèm từ gốc trong ngoặc) để học viên chia đúng thì và dạng của cấu trúc "${cur.name}".
-- "vi": "Chia đúng dạng và thì của cấu trúc trong ngoặc để hoàn thành câu:\n\"[Câu tiếng Anh có chỗ trống [_____ (từ gốc)]]\""
+Tạo 1 câu tiếng Anh mới hoàn toàn có 1 chỗ trống [_____] (kèm từ gốc trong ngoặc) để học viên chia đúng thì và dạng của cấu trúc "${cur.name}".
+- "vi": "Chia đúng dạng và thì của cấu trúc trong ngoặc để hoàn thành câu:\\n\\"[Câu tiếng Anh có chỗ trống [_____ (từ gốc)]]\\""
 - "en": "Câu tiếng Anh hoàn chỉnh sau khi điền đúng"
 - "vocab_hints": "Từ vựng liên quan"
 - "note": "Giải thích vì sao chia thì/dạng từ như vậy"`;
   }
 
-  const prompt = `Bạn là Chuyên gia Khảo thí Ngữ pháp IELTS.
+  const prompt = `Bạn là Chuyên gia Khảo thí Ngữ pháp Tiếng Anh.
 Cấu trúc mục tiêu: "${cur.name}" (Công thức: ${cur.formula})
 ${modeInstruction}
+${avoidInstruction}
 
 Yêu cầu trả về DUY NHẤT một chuỗi JSON hợp lệ (không kèm Markdown block):
 {
@@ -4087,7 +4128,6 @@ Yêu cầu trả về DUY NHẤT một chuỗi JSON hợp lệ (không kèm Mark
   try {
     const res = await callGeminiApiWithFallback(prompt, 'Chỉ trả về JSON hợp lệ.');
     if (res && res.vi && res.en) {
-      const promptKey = `${album.id}_${cur.id || currentTrackIndex}_${currentPracticeMode}`;
       generatedExercises[promptKey] = res;
       saveState();
       renderCurrentStructure();
@@ -4097,6 +4137,8 @@ Yêu cầu trả về DUY NHẤT một chuỗi JSON hợp lệ (không kèm Mark
       lastGradedResponse = null;
       lastGradedTrackKey = null;
       updateShortcutHint();
+      $('response').focus();
+      showToast('✨ Đã đổi đề bài mới!');
     }
   } catch (err) {
     let msg = err.message || 'Lỗi kết nối AI';
@@ -4107,6 +4149,7 @@ Yêu cầu trả về DUY NHẤT một chuỗi JSON hợp lệ (không kèm Mark
     }
     showToast('⚠️ ' + msg);
   } finally {
+    isGeneratingChallenge = false;
     btn.disabled = false;
     btn.textContent = origText;
   }
@@ -4376,22 +4419,49 @@ $('exerciseForm').addEventListener('submit', e => { e.preventDefault(); submitEx
 $('mainSubmitBtn').onclick = () => submitExercise();
 $('dockPlayBtn').onclick = () => submitExercise();
 
-// Double-Enter handler: Enter once to grade, Enter again if unchanged to generate new challenge!
+function handlePracticeEnterAction() {
+  if (currentPracticeMode === 'speaking') {
+    const sc = $('speakingDrillsContainer');
+    if (sc && sc.dataset.allAnsShown === 'true') {
+      generateNewChallenge();
+    } else if ($('toggleAllSpeakingAnsBtn')) {
+      $('toggleAllSpeakingAnsBtn').click();
+    }
+    return;
+  }
+
+  const currentVal = ($('response') ? $('response').value : '').trim();
+  const currentKey = `${currentAlbumId}_${currentTrackIndex}`;
+  const feedbackVisible = $('aiFeedbackCard') && $('aiFeedbackCard').style.display !== 'none';
+
+  // Enter lần 2 trên cùng cấu trúc & câu trả lời không đổi -> Tạo đề mới hoàn toàn
+  if (feedbackVisible && currentKey === lastGradedTrackKey && currentVal === (lastGradedResponse || '')) {
+    generateNewChallenge();
+    return;
+  }
+
+  submitExercise();
+}
+
+// Double-Enter inside response textarea
 $('response').addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
-    const currentVal = $('response').value.trim();
-    const currentKey = `${currentAlbumId}_${currentTrackIndex}`;
-    const feedbackVisible = $('aiFeedbackCard') && $('aiFeedbackCard').style.display !== 'none';
-
-    // If feedback is currently shown, on the same track, and user has not modified the graded response:
-    if (feedbackVisible && currentKey === lastGradedTrackKey && currentVal === (lastGradedResponse || '')) {
-      generateNewChallenge();
-      return;
-    }
-
-    submitExercise();
+    e.stopPropagation();
+    handlePracticeEnterAction();
   }
+});
+
+// Global Enter shortcut when user clicked outside textarea or is in Speaking 5-sentence mode
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.shiftKey) return;
+  if (document.querySelector('.sp-modal-overlay.open, .sp-drawer.open')) return;
+  const pv = $('practiceView');
+  if (!pv || pv.style.display === 'none') return;
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
+  e.preventDefault();
+  handlePracticeEnterAction();
 });
 
 $('response').addEventListener('input', () => {
