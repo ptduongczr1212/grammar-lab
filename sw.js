@@ -1,5 +1,5 @@
 // Grammar Lab IELTS — Progressive Web App Service Worker
-const CACHE_NAME = 'gl-ielts-v6';
+const CACHE_NAME = 'gl-ielts-v7';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -135,9 +135,10 @@ async function checkDueAndNotifyFromSw() {
     if (data.autoDiscord && data.webhook) {
       const topItems = dueVocabs.slice(0, 6);
       const wordsText = topItems.map((v, i) => {
+        const tag = v.pos === 'Chunk' ? '🧩 ' : '';
         const ipa = v.ipa ? ` \`${v.ipa}\`` : '';
         const mean = v.meaning ? ` — ${v.meaning}` : '';
-        return `**${i + 1}. ${v.word}**${ipa} • Cấp ${v.srsStage || 0}${mean}`;
+        return `**${i + 1}. ${tag}${v.word}**${ipa} • Cấp ${v.srsStage || 0}${mean}`;
       }).join('\n');
 
       const payload = {

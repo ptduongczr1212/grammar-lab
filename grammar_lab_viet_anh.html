@@ -566,7 +566,7 @@
     }
     .sp-drawer-overlay.open { display: block; }
     .sp-drawer {
-      position: fixed; top: 0; right: 0; bottom: 0; width: 480px; max-width: 95vw;
+      position: fixed; top: 0; right: 0; bottom: 0; width: 540px; max-width: 96vw;
       background: #181818; border-left: 1px solid var(--sp-border); z-index: 2501;
       box-shadow: -12px 0 40px rgba(0,0,0,0.7); display: flex; flex-direction: column;
       transform: translateX(100%); transition: transform .22s cubic-bezier(0.16, 1, 0.3, 1);
@@ -574,11 +574,11 @@
     .sp-drawer.open { transform: translateX(0); }
     
     .sp-drawer-tabs {
-      display: flex; border-bottom: 1px solid var(--sp-border); background: #121212;
+      display: flex; border-bottom: 1px solid var(--sp-border); background: #121212; overflow-x: auto;
     }
     .sp-drawer-tab {
-      flex: 1; padding: 13px 6px; text-align: center; font-size: 12.5px; font-weight: 700; color: var(--sp-subtext);
-      cursor: pointer; border-bottom: 2px solid transparent; transition: all .15s; user-select: none;
+      flex: 1; padding: 13px 4px; text-align: center; font-size: 11.5px; font-weight: 700; color: var(--sp-subtext);
+      cursor: pointer; border-bottom: 2px solid transparent; transition: all .15s; user-select: none; white-space: nowrap;
     }
     .sp-drawer-tab:hover { color: #fff; }
     .sp-drawer-tab.active { color: var(--sp-green); border-bottom-color: var(--sp-green); background: rgba(29, 185, 84, 0.05); }
@@ -834,6 +834,10 @@
       ⭐ Sổ từ (<span id="topVocabCount">0</span>)
       <span id="topSrsDueBadge" style="display:none; background:var(--sp-red); color:#fff; font-size:10px; padding:1px 5px; border-radius:10px; margin-left:4px;">0</span>
     </button>
+    <button class="sp-pill" id="topChunkBtn" style="border-color:rgba(168, 85, 247, 0.45); color:#d8b4fe;" title="Xem kho Chunk (cụm từ & câu dài thực chiến)">
+      🧩 Chunk (<span id="topChunkCount">0</span>)
+      <span id="topChunkDueBadge" style="display:none; background:var(--sp-red); color:#fff; font-size:10px; padding:1px 5px; border-radius:10px; margin-left:4px;">0</span>
+    </button>
     <button class="sp-pill" id="topNotesBtn" title="Xem sổ ghi chú cá nhân">
       📝 Ghi chú (<span id="topNotesCount">0</span>)
     </button>
@@ -878,6 +882,7 @@
       <button class="sp-sb-pill active" data-filter="all">Tất cả</button>
       <button class="sp-sb-pill" data-filter="albums">Album</button>
       <button class="sp-sb-pill" data-filter="vocab">Sổ từ</button>
+      <button class="sp-sb-pill" data-filter="chunks">Chunk</button>
       <button class="sp-sb-pill" data-filter="mistakes">Lỗi sai</button>
       <button class="sp-sb-pill" data-filter="notes">Ghi chú</button>
     </div>
@@ -1177,10 +1182,13 @@
       ⚠️ Lỗi (<span id="dockMistakeCount">0</span>)
     </button>
     <button class="sp-pill green" id="dockVocabBtn" style="padding:5px 10px; font-size:12px;" title="Mở sổ từ vựng">
-      ⭐ Sổ từ (<span id="dockVocabCount">0</span>)
+      ⭐ Từ (<span id="dockVocabCount">0</span>)
     </button>
-    <button class="sp-pill" id="dockDictBtn" style="padding:5px 10px; font-size:12px;" title="Mở từ điển">
-      📖 Từ điển
+    <button class="sp-pill" id="dockChunkBtn" style="padding:5px 10px; font-size:12px; border-color:rgba(168,85,247,0.4); color:#d8b4fe;" title="Mở kho Chunk thực chiến">
+      🧩 Chunk (<span id="dockChunkCount">0</span>)
+    </button>
+    <button class="sp-pill" id="dockDictBtn" style="padding:5px 10px; font-size:12px;" title="Mở từ điển & dịch câu">
+      📖 Dịch
     </button>
   </div>
 </footer>
@@ -1188,31 +1196,33 @@
 <!-- Universal Floating Selection Tooltip -->
 <div id="floatingLookupBtn" class="sp-selection-tooltip">📖 Tra từ: <span id="floatingWordPreview" style="color:var(--sp-green)">...</span></div>
 
-<!-- Combined Drawer: [Từ Điển] • [Sổ Từ Vựng] • [Sổ Lỗi Sai] -->
+<!-- Combined Drawer: [Từ Điển & Dịch] • [Sổ Từ] • [Kho Chunk] • [Sổ Lỗi] • [Ghi Chú] -->
 <div class="sp-drawer-overlay" id="drawerOverlay"></div>
 <div class="sp-drawer" id="mainDrawer">
   <div class="sp-drawer-tabs">
-    <div class="sp-drawer-tab active" id="tabDict">🔍 Tra Từ</div>
-    <div class="sp-drawer-tab" id="tabVocab">⭐ Sổ Từ (<span id="drawerVocabCount">0</span>)</div>
-    <div class="sp-drawer-tab" id="tabMistakes">⚠️ Sổ Lỗi (<span id="drawerMistakesCount">0</span>)</div>
-    <div class="sp-drawer-tab" id="tabNotes">📝 Ghi Chú (<span id="drawerNotesCount">0</span>)</div>
-    <button class="sp-close-btn" id="closeDrawerBtn" style="padding:0 14px;">&times;</button>
+    <div class="sp-drawer-tab active" id="tabDict">🔍 Tra &amp; Dịch</div>
+    <div class="sp-drawer-tab" id="tabVocab">⭐ Từ (<span id="drawerVocabCount">0</span>)</div>
+    <div class="sp-drawer-tab" id="tabChunks">🧩 Chunk (<span id="drawerChunkCount">0</span>)</div>
+    <div class="sp-drawer-tab" id="tabMistakes">⚠️ Lỗi (<span id="drawerMistakesCount">0</span>)</div>
+    <div class="sp-drawer-tab" id="tabNotes">📝 Note (<span id="drawerNotesCount">0</span>)</div>
+    <button class="sp-close-btn" id="closeDrawerBtn" style="padding:0 12px;">&times;</button>
   </div>
 
-  <!-- View 1: Dictionary Search -->
+  <!-- View 1: Dictionary & Chunk/Sentence Translator -->
   <div id="viewDict" class="sp-drawer-body">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
       <button id="dictLangToggle" class="sp-pill" style="font-size:12px;">🇬🇧 Anh → 🇻🇳 Việt</button>
+      <span style="font-size:11px; color:var(--sp-subtext);">1 từ → Sổ từ • Cụm/câu dài → Kho Chunk</span>
     </div>
     <div style="display:flex; gap:8px; margin-bottom:14px; position:relative;">
-      <input type="text" id="dictSearchInput" style="flex:1; padding:9px 12px; border-radius:6px; border:1px solid var(--sp-border); background:#121212; color:#fff; font-size:14px; outline:none;" placeholder="Nhập từ cần tra..." autocomplete="off">
-      <button class="sp-pill green" id="dictSearchBtn" style="padding:8px 14px;">Tra</button>
+      <input type="text" id="dictSearchInput" style="flex:1; padding:9px 12px; border-radius:6px; border:1px solid var(--sp-border); background:#121212; color:#fff; font-size:14px; outline:none;" placeholder="Nhập từ vựng hoặc cả câu / chunk cần dịch..." autocomplete="off">
+      <button class="sp-pill green" id="dictSearchBtn" style="padding:8px 14px;">Tra / Dịch</button>
       <div id="dictSuggestions" style="position:absolute; top:46px; left:0; right:0; background:#242424; border-radius:6px; border:1px solid var(--sp-border); z-index:10; display:none; max-height:180px; overflow-y:auto;"></div>
     </div>
     <div id="dictBody">
-      <div style="text-align:center; color:var(--sp-subtext); padding-top:40px;">
-        <div style="font-size:36px; margin-bottom:8px;">🔍</div>
-        <p>Bôi đen bất kỳ từ nào trên màn hình hoặc gõ từ vào ô trên để tra cứu nghĩa và phát âm IPA!</p>
+      <div style="text-align:center; color:var(--sp-subtext); padding-top:36px;">
+        <div style="font-size:36px; margin-bottom:8px;">🔍🧩</div>
+        <p style="line-height:1.5;">Bôi đen <strong>1 từ</strong> hoặc <strong>cả cụm từ / câu dài</strong> bất kỳ trên màn hình (ví dụ: <em>"applied for a promotion to the position of CEO"</em>) để dịch nghĩa, phân tích khung mẫu và lưu vào <strong>Sổ Từ / Phần Chunk</strong>!</p>
       </div>
     </div>
   </div>
@@ -1261,6 +1271,66 @@
     <input type="text" id="vocabFilterInput" style="width:100%; padding:8px 12px; border-radius:6px; border:1px solid var(--sp-border); background:#121212; color:#fff; font-size:13px; outline:none; margin-bottom:12px;" placeholder="Tìm trong sổ từ...">
 
     <div id="vocabListBody"></div>
+  </div>
+
+  <!-- View 2B: Saved Chunks Notebook with Spaced Repetition (SRS) -->
+  <div id="viewChunks" class="sp-drawer-body" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:6px; flex-wrap:wrap;">
+      <button class="sp-btn-secondary" id="toggleQuickAddChunkBtn" type="button" style="padding:4px 10px; font-size:11.5px; border-color:rgba(168,85,247,0.45); color:#d8b4fe;">
+        ➕ Thêm Chunk nhanh
+      </button>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <button class="sp-btn-secondary" id="chunkNotifConfigBtn" type="button" style="padding:4px 10px; font-size:11.5px;">
+          🔔 Nhắc nhở
+        </button>
+        <button class="sp-btn-secondary" id="copyChunksBtn" type="button" style="padding:4px 10px; font-size:11.5px;">📋 Sao chép</button>
+      </div>
+    </div>
+
+    <!-- Quick Add Chunk Box -->
+    <div id="quickAddChunkBox" style="display:none; background:#141414; border:1px solid rgba(168,85,247,0.35); border-radius:10px; padding:12px; margin-bottom:12px;">
+      <div style="font-size:12px; font-weight:800; color:#d8b4fe; margin-bottom:6px;">Lưu cụm từ / câu dài thực tế vào Kho Chunk:</div>
+      <input type="text" id="quickChunkPhraseInput" style="width:100%; padding:8px 10px; border-radius:6px; border:1px solid var(--sp-border); background:#0c0c0c; color:#fff; font-size:13px; margin-bottom:8px; outline:none;" placeholder="VD: applied for a promotion to the position of CEO">
+      <input type="text" id="quickChunkMeaningInput" style="width:100%; padding:8px 10px; border-radius:6px; border:1px solid var(--sp-border); background:#0c0c0c; color:#fff; font-size:13px; margin-bottom:8px; outline:none;" placeholder="Nghĩa tiếng Việt (để trống nếu muốn tự động dịch)...">
+      <div style="display:flex; justify-content:flex-end; gap:6px;">
+        <button class="sp-btn-secondary" id="cancelQuickChunkBtn" type="button" style="padding:5px 10px; font-size:11.5px;">Đóng</button>
+        <button class="sp-pill green" id="saveQuickChunkBtn" type="button" style="padding:5px 14px; font-size:11.5px; font-weight:800;">Dịch &amp; Lưu Chunk</button>
+      </div>
+    </div>
+
+    <!-- Chunk SRS Filter Chips -->
+    <div style="display:flex; gap:6px; margin-bottom:12px; overflow-x:auto; padding-bottom:4px;">
+      <button class="sp-chip active" id="chunkFilterAll">Tất cả (<span id="chunkCountAll">0</span>)</button>
+      <button class="sp-chip" id="chunkFilterDue" style="color:var(--sp-red);">🔔 Cần ôn (<span id="chunkCountDue">0</span>)</button>
+      <button class="sp-chip" id="chunkFilterLearning" style="color:var(--sp-orange);">🔴 Chưa thuộc (<span id="chunkCountLearning">0</span>)</button>
+      <button class="sp-chip" id="chunkFilterDeveloping" style="color:#e5a93c;">🟡 Đang luyện (<span id="chunkCountDeveloping">0</span>)</button>
+      <button class="sp-chip" id="chunkFilterMastered" style="color:var(--sp-green);">👑 Thành thạo (<span id="chunkCountMastered">0</span>)</button>
+    </div>
+
+    <!-- Central Chunk Bulk Review Banner -->
+    <div id="bulkChunkReviewBanner" style="background:linear-gradient(135deg, rgba(168, 85, 247, 0.2) 0%, rgba(20, 20, 20, 0.95) 100%); border:1px solid rgba(168, 85, 247, 0.45); border-radius:10px; padding:12px 14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+      <div>
+        <div style="font-weight:800; color:#fff; font-size:13px; display:flex; align-items:center; gap:6px;">
+          <span>🧩</span> <span>Ôn Tập Theo Chunk Thực Chiến</span>
+          <span class="sp-pill" id="bulkChunkDueBadge" style="background:var(--sp-red); color:#fff; font-size:10px; padding:1px 7px; font-weight:800; display:none;">0 cần ôn</span>
+        </div>
+        <div style="font-size:11.5px; color:var(--sp-subtext); margin-top:2px;">
+          Luyện lắp ghép &amp; biến tấu cả cụm câu dài vào ngữ cảnh công việc, giao tiếp thực tế!
+        </div>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button id="startDueChunkReviewBtn" class="sp-pill green" type="button" style="padding:6px 13px; font-size:11.5px; font-weight:800; border:none; cursor:pointer;">
+          🔥 Ôn Chunk đến hạn
+        </button>
+        <button id="startAllChunkReviewBtn" class="sp-btn-secondary" type="button" style="padding:6px 11px; font-size:11.5px; font-weight:700; cursor:pointer;">
+          📚 Ôn tất cả
+        </button>
+      </div>
+    </div>
+
+    <input type="text" id="chunkFilterInput" style="width:100%; padding:8px 12px; border-radius:6px; border:1px solid var(--sp-border); background:#121212; color:#fff; font-size:13px; outline:none; margin-bottom:12px;" placeholder="Tìm cụm chunk trong kho...">
+
+    <div id="chunkListBody"></div>
   </div>
 
   <!-- View 3: Mistake Log Tracker & AI Deep Diagnostic -->
@@ -1487,11 +1557,20 @@
     <!-- Background & Cloud Notification Guidance -->
     <div style="margin-top:12px; background:rgba(88, 101, 242, 0.08); border:1px solid rgba(88, 101, 242, 0.3); border-radius:8px; padding:10px 14px; font-size:12px; line-height:1.5;">
       <div style="font-weight:700; color:#5865F2; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
-        <span>ℹ️</span> <span>Cơ chế nhận thông báo khi đóng trình duyệt:</span>
+        <span>ℹ️</span> <span>Vì sao đóng trình duyệt thường không tự báo &amp; Cách bật chạy ngầm thật sự:</span>
       </div>
       <div style="color:var(--sp-subtext);">
-        • <strong>Chạy ngầm (PWA Background Sync):</strong> Bấm nút <em>"Cài đặt App"</em> trên thanh menu. Service Worker sẽ kiểm tra định kỳ trong nền.<br>
-        • <strong>Đám mây 24/7 (GitHub Actions Cron):</strong> Hệ thống tự động kích hoạt vào <strong>8:00 Sáng & 7:00 Tối</strong> hàng ngày trên GitHub Cloud để bắn thông báo nhắc bài đến Discord của bạn!
+        • Web tĩnh trên GitHub Pages bị Chrome ngắt tiến trình ngay khi bạn tắt hết cửa sổ trình duyệt.<br>
+        • <strong>Cách 1 (Qua Chrome PWA):</strong> Bấm <em>"📲 Cài đặt App"</em> trên menu và bật trong Chrome: <code>chrome://settings/system</code> → <em>"Tiếp tục chạy các ứng dụng nền khi đóng Google Chrome"</em> (lưu ý Chrome vẫn giới hạn chu kỳ thức ngầm ~12 tiếng).<br>
+        • <strong>Cách 2 (Chạy ngầm 100% trên Windows kể cả khi tắt Chrome hoàn toàn):</strong> Bấm nút tải file <code>.ps1</code> bên dưới — công cụ PowerShell tích hợp sẵn danh sách Từ &amp; Chunk hiện tại của bạn, tự động kiểm tra và bắn Discord đúng giờ kể cả khi tắt sạch trình duyệt!
+      </div>
+      <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+        <button class="sp-btn-secondary" id="downloadWinWatcherBtn" type="button" style="font-size:11.5px; padding:5px 11px; border-color:var(--sp-green); color:var(--sp-green);">
+          📥 Tải Tool Nhắc Nền Windows (.ps1)
+        </button>
+        <button class="sp-btn-secondary" id="syncSwNowBtn" type="button" style="font-size:11.5px; padding:5px 11px;">
+          🔄 Đồng bộ Service Worker ngay
+        </button>
       </div>
     </div>
     <div style="display:flex; justify-content:space-between; align-items:center; margin-top:22px; flex-wrap:wrap; gap:10px;">
@@ -1875,8 +1954,10 @@ let currentTrackIndex = 0;
 let currentFilter = 'all';
 let generatedExercises = {}; // map `albumId_trackId` -> { vi, en, vocab_hints, note }
 let currentVocabNotebook = []; // list of saved vocab objects with SRS
+let currentChunkNotebook = []; // list of saved long chunks / sentences with SRS
 let currentMistakesLog = []; // list of grammar mistakes logged
 let srsFilterMode = 'all';
+let chunkFilterMode = 'all';
 
 // Initialize from localStorage or defaults
 try {
@@ -1943,6 +2024,7 @@ try {
   currentTrackIndex = parseInt(localStorage.getItem('gl_cur_track_idx') || '0', 10);
   generatedExercises = JSON.parse(localStorage.getItem('gl_generated_exercises_v2') || '{}');
   currentVocabNotebook = JSON.parse(localStorage.getItem('gl_saved_vocab_srs') || '[]');
+  currentChunkNotebook = JSON.parse(localStorage.getItem('gl_saved_chunks_srs') || '[]');
   currentMistakesLog = JSON.parse(localStorage.getItem('gl_mistakes_log') || '[]');
   userPersonalNotes = JSON.parse(localStorage.getItem('gl_user_notes') || '{}');
 } catch {}
@@ -1958,6 +2040,7 @@ function saveState(immediate = false) {
       localStorage.setItem('gl_albums_v2', JSON.stringify(albums));
       localStorage.setItem('gl_generated_exercises_v2', JSON.stringify(generatedExercises));
       localStorage.setItem('gl_saved_vocab_srs', JSON.stringify(currentVocabNotebook));
+      localStorage.setItem('gl_saved_chunks_srs', JSON.stringify(currentChunkNotebook));
       localStorage.setItem('gl_mistakes_log', JSON.stringify(currentMistakesLog));
       localStorage.setItem('gl_user_notes', JSON.stringify(userPersonalNotes));
       if (typeof syncSrsToServiceWorker === 'function') {
@@ -2048,17 +2131,25 @@ function renderHomePage() {
     greetEl.textContent = greet;
   }
 
-  // 1. Populate Quick Access Grid (8 Spotify-style cards)
+  // 1. Populate Quick Access Grid (Spotify-style cards)
   const quickGrid = $('homeQuickGrid');
   if (quickGrid) {
     const nowTime = Date.now();
-    const homeDueCount = currentVocabNotebook.filter(v => (v.nextReview || 0) <= nowTime).length;
+    const homeDueVocab = currentVocabNotebook.filter(v => (v.nextReview || 0) <= nowTime).length;
+    const homeDueChunk = currentChunkNotebook.filter(c => (c.nextReview || 0) <= nowTime).length;
+    const totalHomeDue = homeDueVocab + homeDueChunk;
     const quickItems = [
       {
-        title: homeDueCount > 0 ? `🔥 Ôn ${homeDueCount} từ đến hạn` : `⚡ Ôn tập từ vựng SRS`,
+        title: totalHomeDue > 0 ? `🔥 Ôn ${totalHomeDue} mục đến hạn` : `⚡ Ôn Từ & Chunk SRS`,
         icon: '⚡',
-        grad: homeDueCount > 0 ? 'linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%)' : 'linear-gradient(135deg, #1db954 0%, #0d5426 100%)',
-        action: () => startBulkVocabReview(homeDueCount > 0 ? 'due' : 'all')
+        grad: totalHomeDue > 0 ? 'linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%)' : 'linear-gradient(135deg, #1db954 0%, #0d5426 100%)',
+        action: () => startBulkVocabReview(totalHomeDue > 0 ? 'due' : 'all', 'mixed')
+      },
+      {
+        title: `🧩 Kho Chunk (${currentChunkNotebook.length})`,
+        icon: '🧩',
+        grad: 'linear-gradient(135deg, #a855f7 0%, #4c1d95 100%)',
+        action: () => openDrawer('chunks')
       },
       {
         title: '25 Cấu Trúc IELTS 8.0+',
@@ -2077,12 +2168,6 @@ function renderHomePage() {
         icon: '⭐',
         grad: 'linear-gradient(135deg, #8c19ff 0%, #3a0670 100%)',
         action: () => openDrawer('vocab')
-      },
-      {
-        title: `📝 Ghi Chú Cá Nhân (${Object.keys(userPersonalNotes).length})`,
-        icon: '📝',
-        grad: 'linear-gradient(135deg, #2e77d0 0%, #102e54 100%)',
-        action: () => openDrawer('notes')
       },
       {
         title: `🎧 Tiếp tục: ${cur.name || 'Cấu trúc'}`,
@@ -2742,6 +2827,17 @@ function renderSidebarLibrary() {
       grad: 'linear-gradient(135deg, #450af5 0%, #8e2de2 100%)',
       action: () => openDrawer('vocab')
     },
+    // 1B. Saved Chunks (SRS)
+    {
+      id: 'item_chunks',
+      type: 'chunks',
+      title: 'Kho Chunk Thực Chiến',
+      sub: `Danh sách phát • ${currentChunkNotebook.length} chunk`,
+      pinned: true,
+      icon: '🧩',
+      grad: 'linear-gradient(135deg, #a855f7 0%, #4c1d95 100%)',
+      action: () => openDrawer('chunks')
+    },
     // 2. Mistakes Practice (AI)
     {
       id: 'item_mistakes',
@@ -3304,21 +3400,22 @@ function sanitizeAlbumTracks() {
   });
 
   // Sanitize SRS stage leaping: ensure srsStage never exceeds reviewCount
-  if (typeof currentVocabNotebook !== 'undefined' && Array.isArray(currentVocabNotebook)) {
-    let vocabModified = false;
-    currentVocabNotebook.forEach(item => {
-      const rCount = typeof item.reviewCount === 'number' ? item.reviewCount : 0;
-      const curStage = typeof item.srsStage === 'number' ? item.srsStage : 0;
-      // An item cannot have a stage higher than its review count (each review gives at most +1 stage)
-      if (curStage > rCount) {
-        item.srsStage = Math.max(0, rCount);
-        item.nextReview = (item.lastReviewed || Date.now()) + getSrsTier(item.srsStage).intervalMs;
-        vocabModified = true;
-      }
-    });
-    if (vocabModified && typeof saveState === 'function') {
-      saveState();
+  let srsSanitized = false;
+  [currentVocabNotebook, currentChunkNotebook].forEach(list => {
+    if (Array.isArray(list)) {
+      list.forEach(item => {
+        const rCount = typeof item.reviewCount === 'number' ? item.reviewCount : 0;
+        const curStage = typeof item.srsStage === 'number' ? item.srsStage : 0;
+        if (curStage > rCount) {
+          item.srsStage = Math.max(0, rCount);
+          item.nextReview = (item.lastReviewed || Date.now()) + getSrsTier(item.srsStage).intervalMs;
+          srsSanitized = true;
+        }
+      });
     }
+  });
+  if (srsSanitized && typeof saveState === 'function') {
+    saveState();
   }
 }
 
@@ -4988,6 +5085,60 @@ function isWordSaved(word) {
   return currentVocabNotebook.some(v => v.word.toLowerCase() === word.toLowerCase());
 }
 
+function isChunkSaved(phrase) {
+  const norm = (phrase || '').trim().toLowerCase();
+  return currentChunkNotebook.some(c => (c.phrase || c.word || '').trim().toLowerCase() === norm);
+}
+
+function toggleSaveChunk(phrase, meaning = '', pattern = '', breakdown = '', realContexts = []) {
+  const cleanPhrase = (phrase || '').trim();
+  if (!cleanPhrase) return false;
+  const norm = cleanPhrase.toLowerCase();
+  const existingIdx = currentChunkNotebook.findIndex(c => (c.phrase || c.word || '').trim().toLowerCase() === norm);
+  let justSaved = null;
+
+  if (existingIdx >= 0) {
+    currentChunkNotebook.splice(existingIdx, 1);
+  } else {
+    justSaved = {
+      isChunk: true,
+      word: cleanPhrase, // kept for unified display compatibility
+      phrase: cleanPhrase,
+      pattern: pattern || '',
+      meaning: (meaning || '').trim() || 'Cụm từ thực tế đã lưu',
+      breakdown: breakdown || '',
+      realContexts: Array.isArray(realContexts) ? realContexts : [],
+      pos: 'Chunk thực chiến',
+      ipa: '',
+      savedAt: Date.now(),
+      srsStage: 0,
+      masteryScore: 0,
+      nextReview: Date.now() + 4 * 60 * 60 * 1000,
+      lastReviewed: null,
+      reviewCount: 0,
+      lastFeedback: '',
+      lastAdvice: ''
+    };
+    currentChunkNotebook.unshift(justSaved);
+  }
+
+  saveState();
+  updateVocabCountUi();
+  renderChunkNotebook();
+
+  const btn = $('saveChunkActionBtn');
+  if (btn) {
+    const saved = isChunkSaved(cleanPhrase);
+    btn.className = `sp-pill ${saved ? 'green active' : 'green'}`;
+    btn.innerHTML = saved ? '★ Đã lưu Chunk' : '🧩 Lưu vào Phần Chunk';
+  }
+
+  if (justSaved && isDiscordAutoSendEnabled()) {
+    sendDiscordWordSavedNotification({ ...justSaved, pos: 'Chunk thực chiến' }).catch(() => {});
+  }
+  return !!justSaved;
+}
+
 function toggleSaveWord(word, ipa, groupedMeanings, audioUrl) {
   const existingIdx = currentVocabNotebook.findIndex(v => v.word.toLowerCase() === word.toLowerCase());
   let justSavedItem = null;
@@ -5088,6 +5239,54 @@ function updateVocabCountUi() {
   }
   if (startAllBtn) {
     startAllBtn.textContent = `📚 Ôn tất cả (${count})`;
+  }
+
+  updateChunkCountUi();
+}
+
+function updateChunkCountUi() {
+  const count = currentChunkNotebook.length;
+  const now = Date.now();
+  const dueCount = currentChunkNotebook.filter(c => (c.nextReview || 0) <= now).length;
+  const learningCount = currentChunkNotebook.filter(c => (c.srsStage || 0) <= 1).length;
+  const developingCount = currentChunkNotebook.filter(c => (c.srsStage || 0) === 2 || (c.srsStage || 0) === 3).length;
+  const masteredCount = currentChunkNotebook.filter(c => (c.srsStage || 0) >= 4).length;
+
+  if ($('topChunkCount')) $('topChunkCount').textContent = count;
+  if ($('dockChunkCount')) $('dockChunkCount').textContent = count;
+  if ($('drawerChunkCount')) $('drawerChunkCount').textContent = count;
+
+  if ($('topChunkDueBadge')) {
+    if (dueCount > 0) {
+      $('topChunkDueBadge').style.display = 'inline-block';
+      $('topChunkDueBadge').textContent = dueCount;
+    } else {
+      $('topChunkDueBadge').style.display = 'none';
+    }
+  }
+
+  if ($('chunkCountAll')) $('chunkCountAll').textContent = count;
+  if ($('chunkCountDue')) $('chunkCountDue').textContent = dueCount;
+  if ($('chunkCountLearning')) $('chunkCountLearning').textContent = learningCount;
+  if ($('chunkCountDeveloping')) $('chunkCountDeveloping').textContent = developingCount;
+  if ($('chunkCountMastered')) $('chunkCountMastered').textContent = masteredCount;
+
+  const bulkChunkBadge = $('bulkChunkDueBadge');
+  const startDueChunkBtn = $('startDueChunkReviewBtn');
+  const startAllChunkBtn = $('startAllChunkReviewBtn');
+  if (bulkChunkBadge) {
+    if (dueCount > 0) {
+      bulkChunkBadge.style.display = 'inline-block';
+      bulkChunkBadge.textContent = `${dueCount} cần ôn`;
+    } else {
+      bulkChunkBadge.style.display = 'none';
+    }
+  }
+  if (startDueChunkBtn) {
+    startDueChunkBtn.textContent = dueCount > 0 ? `🔥 Ôn ${dueCount} Chunk đến hạn` : '🔥 Ôn Chunk đến hạn (0)';
+  }
+  if (startAllChunkBtn) {
+    startAllChunkBtn.textContent = `📚 Ôn tất cả (${count})`;
   }
 }
 
@@ -5232,35 +5431,192 @@ if ($('srsFilterLearning')) $('srsFilterLearning').onclick = () => { srsFilterMo
 if ($('srsFilterDeveloping')) $('srsFilterDeveloping').onclick = () => { srsFilterMode = 'developing'; updateSrsFilterPills(); renderVocabNotebook(); };
 if ($('srsFilterMastered')) $('srsFilterMastered').onclick = () => { srsFilterMode = 'mastered'; updateSrsFilterPills(); renderVocabNotebook(); };
 
+function updateChunkFilterPills() {
+  if ($('chunkFilterAll')) $('chunkFilterAll').classList.toggle('active', chunkFilterMode === 'all');
+  if ($('chunkFilterDue')) $('chunkFilterDue').classList.toggle('active', chunkFilterMode === 'due');
+  if ($('chunkFilterLearning')) $('chunkFilterLearning').classList.toggle('active', chunkFilterMode === 'learning');
+  if ($('chunkFilterDeveloping')) $('chunkFilterDeveloping').classList.toggle('active', chunkFilterMode === 'developing');
+  if ($('chunkFilterMastered')) $('chunkFilterMastered').classList.toggle('active', chunkFilterMode === 'mastered');
+}
+
+if ($('chunkFilterAll')) $('chunkFilterAll').onclick = () => { chunkFilterMode = 'all'; updateChunkFilterPills(); renderChunkNotebook(); };
+if ($('chunkFilterDue')) $('chunkFilterDue').onclick = () => { chunkFilterMode = 'due'; updateChunkFilterPills(); renderChunkNotebook(); };
+if ($('chunkFilterLearning')) $('chunkFilterLearning').onclick = () => { chunkFilterMode = 'learning'; updateChunkFilterPills(); renderChunkNotebook(); };
+if ($('chunkFilterDeveloping')) $('chunkFilterDeveloping').onclick = () => { chunkFilterMode = 'developing'; updateChunkFilterPills(); renderChunkNotebook(); };
+if ($('chunkFilterMastered')) $('chunkFilterMastered').onclick = () => { chunkFilterMode = 'mastered'; updateChunkFilterPills(); renderChunkNotebook(); };
+
+function renderChunkNotebook() {
+  const container = $('chunkListBody');
+  if (!container) return;
+  const now = Date.now();
+  const query = ($('chunkFilterInput')?.value || '').trim().toLowerCase();
+
+  let list = currentChunkNotebook;
+  if (chunkFilterMode === 'due') {
+    list = list.filter(c => (c.nextReview || 0) <= now);
+  } else if (chunkFilterMode === 'learning') {
+    list = list.filter(c => (c.srsStage || 0) <= 1);
+  } else if (chunkFilterMode === 'developing') {
+    list = list.filter(c => (c.srsStage || 0) === 2 || (c.srsStage || 0) === 3);
+  } else if (chunkFilterMode === 'mastered') {
+    list = list.filter(c => (c.srsStage || 0) >= 4);
+  }
+
+  if (query) {
+    list = list.filter(c =>
+      (c.phrase || c.word || '').toLowerCase().includes(query) ||
+      (c.meaning || '').toLowerCase().includes(query) ||
+      (c.pattern || '').toLowerCase().includes(query)
+    );
+  }
+
+  if (list.length === 0) {
+    container.innerHTML = `
+      <div style="text-align:center; padding:40px 10px; color:var(--sp-subtext);">
+        <div style="font-size:36px; margin-bottom:8px;">🧩</div>
+        <strong style="color:#fff; font-size:15px;">Chưa có cụm Chunk nào trong danh mục này</strong>
+        <p style="font-size:13px; margin-top:6px; line-height:1.5;">Hãy <strong>bôi đen bất kỳ cụm từ hoặc câu dài</strong> nào trên màn hình (VD: <em>"applied for a promotion to the position of CEO"</em>) rồi chọn <strong>🧩 Dịch &amp; Lưu Chunk</strong>!</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = list.map((item, idx) => {
+    const phrase = item.phrase || item.word || '';
+    const stage = Math.min(5, Math.max(0, parseInt(item.srsStage ?? 0, 10) || 0));
+    const isDue = (item.nextReview || 0) <= now;
+    const score = typeof item.masteryScore === 'number' ? item.masteryScore : (stage * 20);
+    const tier = getSrsTier(stage);
+
+    return `
+      <div class="sp-vocab-item" style="border-left:3px solid #a855f7;" data-phrase="${escapeHtml(phrase)}">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">
+          <div style="flex:1;">
+            <div style="font-size:15px; font-weight:800; color:#fff; line-height:1.4;">"${escapeHtml(phrase)}"</div>
+            <div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:4px; align-items:center;">
+              <span style="font-size:10px; font-weight:800; padding:1px 6px; border-radius:4px; background:rgba(168, 85, 247, 0.2); color:#d8b4fe;">🧩 CHUNK</span>
+              <span class="sp-srs-badge srs-tier-${stage}">${tier.icon} Cấp ${stage}: ${tier.name}</span>
+              ${isDue ? `<span class="sp-srs-badge srs-due-badge">🔔 Cần ôn ngay</span>` : ''}
+            </div>
+          </div>
+          <div style="display:flex; gap:4px; align-items:center;">
+            <button class="sp-close-btn chunk-audio-btn" title="Nghe phát âm cả cụm" style="font-size:15px;">🔊</button>
+            <button class="sp-close-btn chunk-del-btn" title="Xóa Chunk" style="font-size:18px;">&times;</button>
+          </div>
+        </div>
+
+        ${item.pattern ? `
+          <div style="font-size:12px; color:#c084fc; background:rgba(168,85,247,0.1); border:1px dashed rgba(168,85,247,0.3); padding:4px 8px; border-radius:6px; margin-bottom:6px; font-family:monospace;">
+            📐 Khung mẫu: ${escapeHtml(item.pattern)}
+          </div>
+        ` : ''}
+
+        <div style="font-size:13px; color:#dbe4f8; margin:4px 0;">${escapeHtml(item.meaning || '')}</div>
+
+        <div class="sp-mastery-bar-wrap" title="Cấp ${stage}/5 (${tier.name}) • Điểm gần nhất: ${score}%">
+          <div class="sp-mastery-bar-fill" style="width:${Math.max(8, (stage / 5) * 100)}%; background:${tier.color};"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--sp-subtext); margin-top:-2px; margin-bottom:6px;">
+          <span>Cấp bậc SRS: <strong style="color:${tier.color};">Cấp ${stage} (${tier.name})</strong> • Điểm ôn: <strong style="color:#fff;">${score}%</strong></span>
+          <span>Lần ôn tiếp: <strong style="color:${isDue ? 'var(--sp-red)' : '#fff'};">${formatTimeRemaining(item.nextReview)}</strong></span>
+        </div>
+
+        ${item.lastFeedback ? `
+          <div style="font-size:11.5px; color:rgba(255,255,255,0.7); background:rgba(255,255,255,0.03); border-left:2px solid ${tier.color}; padding:4px 8px; border-radius:0 4px 4px 0; margin-bottom:6px;">
+            💡 <strong>AI nhận xét:</strong> ${escapeHtml(item.lastFeedback)}
+          </div>
+        ` : ''}
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; border-top:1px solid rgba(255,255,255,0.06); padding-top:8px;">
+          <span style="font-size:11px; color:var(--sp-muted);">Ôn lần cuối: ${item.lastReviewed ? new Date(item.lastReviewed).toLocaleDateString('vi-VN') : 'Mới'}</span>
+          <button class="sp-btn-sm green chunk-deep-btn" style="padding:4px 12px; font-size:11.5px; display:inline-flex; align-items:center; gap:4px; background:#a855f7; color:#fff;">
+            <span>🧩</span> Ôn tập Chunk thực chiến
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  container.querySelectorAll('.chunk-audio-btn').forEach(btn => {
+    btn.onclick = () => {
+      const phrase = btn.closest('.sp-vocab-item').dataset.phrase;
+      playWordAudio(null, phrase, 'en');
+    };
+  });
+
+  container.querySelectorAll('.chunk-del-btn').forEach(btn => {
+    btn.onclick = () => {
+      const phrase = btn.closest('.sp-vocab-item').dataset.phrase;
+      currentChunkNotebook = currentChunkNotebook.filter(c => (c.phrase || c.word || '').toLowerCase() !== phrase.toLowerCase());
+      saveState();
+      updateVocabCountUi();
+      renderChunkNotebook();
+    };
+  });
+
+  container.querySelectorAll('.chunk-deep-btn').forEach(btn => {
+    btn.onclick = () => {
+      const phrase = btn.closest('.sp-vocab-item').dataset.phrase;
+      const it = currentChunkNotebook.find(c => (c.phrase || c.word || '').toLowerCase() === phrase.toLowerCase());
+      if (it) {
+        it.isChunk = true;
+        openVocabPracticeModal(it);
+      }
+    };
+  });
+}
+
 // ----------------------------------------------------
-// AI DEEP VOCABULARY PRACTICE & MASTERY EVALUATION
+// AI DEEP VOCABULARY & CHUNK PRACTICE ENGINE
 // ----------------------------------------------------
 let activePracticingWord = null;
 let vocabReviewQueue = [];
 let vocabReviewIndex = 0;
 let vocabReviewResults = [];
 
-function startBulkVocabReview(mode = 'due') {
-  if (!currentVocabNotebook || currentVocabNotebook.length === 0) {
-    alert('Sổ từ vựng của bạn hiện đang trống. Hãy tra cứu từ điển và bấm "⭐ Lưu từ" để bắt đầu lộ trình ôn tập!');
-    openDrawer('dict');
-    return;
+function startBulkVocabReview(mode = 'due', source = 'vocab') {
+  const vocabs = Array.isArray(currentVocabNotebook) ? currentVocabNotebook : [];
+  const chunks = Array.isArray(currentChunkNotebook) ? currentChunkNotebook.map(c => (c.isChunk = true, c)) : [];
+
+  let pool = [];
+  if (source === 'chunk') {
+    if (chunks.length === 0) {
+      alert('Kho Chunk của bạn hiện đang trống. Hãy bôi đen 1 cụm từ hoặc câu dài để dịch và lưu vào Kho Chunk!');
+      openDrawer('dict');
+      return;
+    }
+    pool = chunks;
+  } else if (source === 'mixed') {
+    pool = [...vocabs, ...chunks];
+    if (pool.length === 0) {
+      alert('Kho Từ vựng & Chunk của bạn hiện đang trống. Hãy tra cứu hoặc bôi đen câu để lưu!');
+      openDrawer('dict');
+      return;
+    }
+  } else {
+    if (vocabs.length === 0) {
+      alert('Sổ từ vựng của bạn hiện đang trống. Hãy tra cứu từ điển và bấm "⭐ Lưu từ" để bắt đầu!');
+      openDrawer('dict');
+      return;
+    }
+    pool = vocabs;
   }
 
   const now = Date.now();
   let queue = [];
 
   if (mode === 'due') {
-    queue = currentVocabNotebook.filter(v => (v.nextReview || 0) <= now);
+    queue = pool.filter(v => (v.nextReview || 0) <= now);
     if (queue.length === 0) {
-      if (confirm('Hiện tại không có từ nào đến hạn ôn tập! Bạn có muốn bắt đầu ôn toàn bộ các từ trong sổ từ không?')) {
-        queue = [...currentVocabNotebook];
+      const label = source === 'chunk' ? 'Chunk' : (source === 'mixed' ? 'từ vựng / Chunk' : 'từ');
+      if (confirm(`Hiện tại không có ${label} nào đến hạn ôn tập! Bạn có muốn ôn toàn bộ danh sách (${pool.length} mục) không?`)) {
+        queue = [...pool];
       } else {
         return;
       }
     }
   } else {
-    queue = [...currentVocabNotebook];
+    queue = [...pool];
   }
 
   vocabReviewQueue = queue;
@@ -5382,6 +5738,88 @@ function showBulkVocabReviewSummary() {
   }
 }
 
+function buildOfflinePracticeData(vocabItem) {
+  const isChunk = !!vocabItem.isChunk;
+  const target = vocabItem.phrase || vocabItem.word || '';
+  if (isChunk) {
+    const words = target.split(/\s+/);
+    const tail = words.length > 3 ? words.slice(-2).join(' ') : '';
+    const blanked = words.length > 3 ? `[____] ${tail}` : `[____]`;
+    return {
+      is_offline: true,
+      chunk_blueprint: {
+        original_chunk: target,
+        reusable_pattern: vocabItem.pattern || target,
+        meaning_vi: vocabItem.meaning || 'Cụm diễn đạt thực tế',
+        core_mechanics: vocabItem.breakdown || 'Ghi nhớ nguyên cụm giới từ và trật tự từ đi liền nhau khi giao tiếp hoặc viết email.',
+        real_life_situations: vocabItem.realContexts?.length ? vocabItem.realContexts : [
+          'Viết email công việc / phỏng vấn / báo cáo',
+          'Kể lại sự việc tự nhiên trong giao tiếp hàng ngày'
+        ],
+        variations: []
+      },
+      ex1a_chunk_fill: {
+        context_label: 'Ngữ cảnh công việc / thực tế',
+        sentence: `In order to achieve our goal this year, our team really needs to use ${blanked} effectively.`,
+        hint_vi: vocabItem.meaning || target,
+        correct_chunk: target,
+        why: 'Áp dụng chính xác trật tự từ và giới từ của chunk.'
+      },
+      ex1b_practical_use: {
+        prompt_vi: `Hãy tự viết 1 câu tiếng Anh ngắn về công việc hoặc cuộc sống của bạn, trong đó có sử dụng khung chunk "${vocabItem.pattern || target}" (có thể thay đổi chủ ngữ/thì cho tự nhiên).`,
+        sample_answer: `Last month, I ${target}.`
+      },
+      ex2_meaning: {
+        target_word: target,
+        correct_meaning: vocabItem.meaning || '',
+        example_context: target
+      }
+    };
+  }
+
+  return {
+    is_offline: true,
+    vocab_tree: vocabItem.vocabTree || {
+      root: target,
+      verb: { word: target, vi: 'động từ' },
+      noun: { word: target, vi: 'danh từ' },
+      adjective: { word: target, vi: 'tính từ' },
+      adverb: { word: target, vi: 'trạng từ' }
+    },
+    practical_chunks: [
+      { chunk: target, pattern: `[Subject] + ... + ${target}`, vi: vocabItem.meaning || '', real_context: 'Giao tiếp & công việc thực tế', example: `We should pay attention to ${target} in daily work.` }
+    ],
+    ex1a_chunk_fill: {
+      context_label: 'Tình huống giao tiếp thực tế',
+      sentence: `When handling important tasks at work, people often rely on [____] to stay effective.`,
+      hint_vi: vocabItem.meaning || target,
+      correct_chunk: target,
+      why: 'Điền đúng cụm/từ phù hợp với ngữ cảnh.'
+    },
+    ex1b_practical_use: {
+      prompt_vi: `Hãy đặt 1 câu tiếng Anh thực tế nói về công việc, học tập hoặc đời sống hàng ngày của bạn, ứng dụng từ "${target}".`,
+      sample_answer: `In my daily routine, ${target} plays a very useful role.`
+    },
+    ex2_meaning: {
+      target_word: target,
+      correct_meaning: vocabItem.meaning || '',
+      example_context: `She understands how to apply ${target} in real life.`
+    },
+    ex3a_tree_drill: {
+      target_branch: 'Danh từ / Động từ',
+      sentence: `The successful application of [____ (${target})] helped the team finish early.`,
+      correct_form: target,
+      why: 'Chia đúng từ loại theo vị trí ngữ pháp trong câu.'
+    },
+    ex3b_tree_drill: {
+      target_branch: 'Tính từ / Trạng từ',
+      sentence: `They approached the real-world problem [____ (${target})] and solved it fast.`,
+      correct_form: target,
+      why: 'Chia đúng từ loại bổ nghĩa cho động từ/danh từ.'
+    }
+  };
+}
+
 async function openVocabPracticeModal(vocabItem, inQueue = false) {
   activePracticingWord = vocabItem;
   if (!inQueue) {
@@ -5389,36 +5827,88 @@ async function openVocabPracticeModal(vocabItem, inQueue = false) {
     vocabReviewIndex = 0;
     vocabReviewResults = [];
   }
+  const isChunk = !!vocabItem.isChunk;
+  const displayTitle = vocabItem.phrase || vocabItem.word || '';
   const curStage = Math.min(5, Math.max(0, parseInt(vocabItem.srsStage ?? 0, 10) || 0));
   const curTier = getSrsTier(curStage);
-  $('practiceWordTitle').innerHTML = `${escapeHtml(vocabItem.word)} <span class="sp-srs-badge srs-tier-${curStage}" style="font-size:12px; vertical-align:middle; margin-left:6px;">${curTier.icon} Cấp ${curStage}: ${curTier.name}</span>`;
-  $('practiceWordIpa').textContent = vocabItem.ipa ? `${vocabItem.ipa} • ${vocabItem.pos}` : vocabItem.pos;
+  $('practiceWordTitle').innerHTML = `${isChunk ? '🧩 ' : ''}${escapeHtml(displayTitle)} <span class="sp-srs-badge srs-tier-${curStage}" style="font-size:12px; vertical-align:middle; margin-left:6px;">${curTier.icon} Cấp ${curStage}: ${curTier.name}</span>`;
+  $('practiceWordIpa').textContent = isChunk ? 'Kho Chunk Thực Chiến • Ứng dụng cụm dài ngoài đời' : (vocabItem.ipa ? `${vocabItem.ipa} • ${vocabItem.pos}` : vocabItem.pos);
   $('practiceModalBody').innerHTML = `
     <div style="text-align:center; padding:40px; color:var(--sp-subtext);">
       <div class="sp-dot sp-dot-busy" style="width:16px; height:16px; margin-bottom:12px;"></div>
-      <div style="font-size:15px; color:#fff; font-weight:700;">AI đang phân tích chuyên sâu từ "${vocabItem.word}"...</div>
-      <div style="font-size:12.5px; margin-top:6px;">Biên soạn Word Family, Collocations IELTS & Bài tập phản xạ 3 phần.</div>
+      <div style="font-size:15px; color:#fff; font-weight:700;">AI đang thiết kế bài tập ôn theo Chunk thực chiến cho "${escapeHtml(displayTitle)}"...</div>
+      <div style="font-size:12.5px; margin-top:6px;">Tập trung 100% vào cách lắp ghép cụm từ và ứng dụng vào đời sống, công việc thực tế.</div>
     </div>
   `;
   $('vocabPracticeModal').classList.add('open');
 
-  const prompt = `Bạn là chuyên gia từ vựng IELTS & Ngôn ngữ học. Để người học THÀNH THẠO TOÀN DIỆN MỘT TỪ VỰNG, họ không chỉ học từ mục tiêu "${vocabItem.word}" mà BẮT BUỘC PHẢI THÀNH THẠO CẢ VOCAB TREE (CÂY TỪ VỰNG / WORD FAMILY) của nó (gồm cả Gốc từ, Động từ, Danh từ, Tính từ, Trạng từ, Collocations).
+  let prompt = '';
+  if (isChunk) {
+    prompt = `Bạn là Huấn luyện viên Giao tiếp & Tiếng Anh Thực Chiến theo phương pháp Lexical Approach (học theo Chunk).
+Người học cần ôn tập và làm chủ Chunk / Cụm câu thực tế này:
+"${displayTitle}" (Nghĩa đã lưu: "${vocabItem.meaning || ''}")
 
-Hãy phân tích toàn diện Vocab Tree của từ: "${vocabItem.word}" (Nghĩa: ${vocabItem.meaning}):
-1. Xây dựng Vocab Tree đầy đủ:
-   - root: Từ gốc cội nguồn
-   - verb: Dạng động từ, nghĩa tiếng Việt
-   - noun: Các dạng danh từ (kể cả danh từ trừu tượng / chỉ mức độ), nghĩa tiếng Việt
-   - adjective: Các dạng tính từ, nghĩa tiếng Việt
-   - adverb: Dạng trạng từ, nghĩa tiếng Việt
-2. Collocations IELTS: 3-4 cụm từ phổ biến nhất trong bài thi IELTS.
-3. Bài tập 1 (Dịch Việt -> Anh): 1 câu ngữ cảnh học thuật IELTS cần vận dụng từ "${vocabItem.word}".
-4. Bài tập 2 (Nhớ nghĩa từ mục tiêu): Nghĩa tiếng Việt chuẩn xác của từ "${vocabItem.word}", kèm 1 ví dụ ngắn.
-5. Bài tập 3 (Thử thách Đa nhánh Vocab Tree - 2 câu riêng biệt kiểm tra 2 nhánh khác nhau của cây từ):
-   - drill_a (Kiểm tra nhánh Danh từ hoặc Động từ): 1 câu tiếng Anh có [____] kèm từ gốc trong ngoặc để học viên chia dạng đúng.
-   - drill_b (Kiểm tra nhánh Tính từ hoặc Trạng từ): 1 câu tiếng Anh có [____] kèm từ gốc trong ngoặc để học viên chia dạng đúng.
+Hãy phân tích Chunk và tạo bộ bài tập tập trung 100% VÀO ỨNG DỤNG THỰC TIỄN (TUYỆT ĐỐI KHÔNG ra bài tập dịch IELTS học thuật khô khan!):
+1. chunk_blueprint:
+   - original_chunk: nguyên văn cụm
+   - reusable_pattern: rút trích khung công thức thay thế được (VD: "apply for a promotion to the position of + [Chức danh]")
+   - meaning_vi: nghĩa tiếng Việt tự nhiên
+   - core_mechanics: giải thích ngắn vì sao đi với các giới từ / cấu trúc này để không ghép sai
+   - real_life_situations: 2-3 bối cảnh thực tế dùng ngoài đời/công sở (email, phỏng vấn, họp team, giao tiếp...)
+   - variations: 3 cụm biến thể thay slot thực tế khác nhau
+2. ex1a_chunk_fill (Bài 1 - Lắp ghép Chunk trong ngữ cảnh thực tế):
+   Tạo 1 đoạn email / hội thoại / tình huống đời sống tự nhiên có chỗ trống [____] khuyết phần cấu trúc chính của Chunk (kèm hint_vi), bắt buộc người học gõ đúng chuỗi Chunk (đúng giới từ).
+3. ex1b_practical_use (Bài 2 - Tự ứng dụng & biến tấu Chunk vào tình huống mới):
+   Đưa ra 1 tình huống công việc hoặc cuộc sống thực tế và yêu cầu học viên tự viết 1 câu tiếng Anh ứng dụng khung Chunk trên (thay đối tượng/thì sao cho tự nhiên nhất).
+4. ex2_meaning (Bài 3 - Phản xạ nghĩa thực tế của Chunk).
 
-Trả về DUY NHẤT một chuỗi JSON hợp lệ (không kèm Markdown codeblock):
+Trả về DUY NHẤT JSON hợp lệ (không bọc markdown):
+{
+  "chunk_blueprint": {
+    "original_chunk": "${displayTitle}",
+    "reusable_pattern": "khung mẫu có [slot]",
+    "meaning_vi": "nghĩa tiếng Việt chuẩn thực tế",
+    "core_mechanics": "công thức ghép giới từ / ngữ pháp đinh",
+    "real_life_situations": ["tình huống 1", "tình huống 2"],
+    "variations": [
+      { "en": "biến thể 1", "vi": "nghĩa 1" },
+      { "en": "biến thể 2", "vi": "nghĩa 2" }
+    ]
+  },
+  "ex1a_chunk_fill": {
+    "context_label": "Email công việc / Giao tiếp",
+    "sentence": "câu ngữ cảnh chứa [____]",
+    "hint_vi": "gợi ý ý cần điền bằng tiếng Việt",
+    "correct_chunk": "cụm tiếng Anh đúng cần điền vào chỗ trống",
+    "why": "giải thích cách ghép chunk & giới từ"
+  },
+  "ex1b_practical_use": {
+    "prompt_vi": "hướng dẫn cụ thể để người học tự viết câu thực tế ứng dụng khung chunk",
+    "sample_answer": "câu ví dụ ứng dụng thực tế tự nhiên"
+  },
+  "ex2_meaning": {
+    "target_word": "${displayTitle}",
+    "correct_meaning": "nghĩa tiếng Việt",
+    "example_context": "1 ví dụ ngắn tự nhiên"
+  }
+}`;
+  } else {
+    prompt = `Bạn là Huấn luyện viên Tiếng Anh Thực Chiến theo phương pháp Lexical Chunking & Vocab Tree.
+Người học đang ôn từ: "${displayTitle}" (Nghĩa: ${vocabItem.meaning}).
+
+⚠️ YÊU CẦU QUAN TRỌNG:
+- BỎ HOÀN TOÀN bài tập "Dịch tình huống IELTS" hay dịch câu Việt-Anh khô khan.
+- TẬP TRUNG 100% VÀO ÔN THEO CHUNK VÀ ỨNG DỤNG THỰC TIỄN trong công việc, email, giao tiếp hàng ngày, đồng thời vẫn kiểm tra Vocab Tree (Verb, Noun, Adj, Adv) để đảm bảo nắm vững mọi biến thể họ từ.
+
+Hãy tạo JSON bài học gồm:
+1. vocab_tree: root, verb, noun, adjective, adverb (đầy đủ 4 nhánh + nghĩa tiếng Việt).
+2. practical_chunks: 3-4 Lexical Chunks thực chiến (các cụm dài tự nhiên hay gặp nhất ngoài đời/công việc chứa từ hoặc họ từ này), mỗi chunk gồm: chunk, pattern (khung thay thế), vi, real_context (khi nào dùng), example.
+3. ex1a_chunk_fill: 1 câu ngữ cảnh giao tiếp / công việc thực tế có [____] khuyết ngay vị trí của 1 Chunk thực chiến (kèm hint_vi để người học điền đúng chunk và giới từ đi kèm).
+4. ex1b_practical_use: Đưa ra 1 Chunk tiêu biểu vừa học + gợi ý tình huống thực tế (công việc, cuộc sống, trò chuyện...) để người học tự viết 1 câu ứng dụng thực tiễn của riêng mình.
+5. ex2_meaning: Nghĩa tiếng Việt sát thực tế nhất của từ "${displayTitle}".
+6. ex3a_tree_drill & ex3b_tree_drill: 2 câu ngữ cảnh thực tế đời sống/công việc có [____ (từ gốc)] kiểm tra 2 nhánh Vocab Tree khác nhau (1 nhánh Noun/Verb, 1 nhánh Adj/Adv).
+
+Trả về DUY NHẤT JSON hợp lệ (không bọc markdown):
 {
   "vocab_tree": {
     "root": "từ gốc",
@@ -5427,54 +5917,55 @@ Trả về DUY NHẤT một chuỗi JSON hợp lệ (không kèm Markdown codebl
     "adjective": { "word": "tính từ", "vi": "nghĩa" },
     "adverb": { "word": "trạng từ", "vi": "nghĩa" }
   },
-  "collocations": [
-    { "en": "collocation 1", "vi": "nghĩa" },
-    { "en": "collocation 2", "vi": "nghĩa" }
+  "practical_chunks": [
+    { "chunk": "cụm chunk 1", "pattern": "khung mẫu 1", "vi": "nghĩa cụm 1", "real_context": "tình huống công việc/đời sống", "example": "câu ví dụ thực tế" },
+    { "chunk": "cụm chunk 2", "pattern": "khung mẫu 2", "vi": "nghĩa cụm 2", "real_context": "tình huống", "example": "câu ví dụ thực tế" }
   ],
-  "ex1_vi_to_en": {
-    "vi": "câu tiếng Việt luyện dịch",
-    "sample_en": "câu tiếng Anh mẫu"
+  "ex1a_chunk_fill": {
+    "context_label": "Tình huống thực tế (Công việc / Đời sống)",
+    "sentence": "câu tiếng Anh thực tế chứa [____]",
+    "hint_vi": "gợi ý ý cần điền bằng tiếng Việt",
+    "correct_chunk": "chunk đúng cần điền vào chỗ trống",
+    "why": "giải thích cách dùng & giới từ"
+  },
+  "ex1b_practical_use": {
+    "target_chunk": "chunk tiêu biểu khuyên dùng",
+    "prompt_vi": "hướng dẫn tình huống thực tế để người học tự viết 1 câu dùng chunk",
+    "sample_answer": "câu ví dụ tự nhiên của người bản xứ"
   },
   "ex2_meaning": {
-    "target_word": "${vocabItem.word}",
-    "correct_meaning": "nghĩa tiếng Việt chuẩn của từ",
-    "example_context": "câu ví dụ ngắn minh họa"
+    "target_word": "${displayTitle}",
+    "correct_meaning": "nghĩa tiếng Việt chuẩn thực tế",
+    "example_context": "ví dụ ngắn thực tế"
   },
   "ex3a_tree_drill": {
     "target_branch": "Noun hoặc Verb",
-    "sentence": "câu tiếng Anh chứa [____ (từ gốc)]",
+    "sentence": "câu thực tế chứa [____ (từ gốc)]",
     "correct_form": "dạng đúng",
     "why": "giải thích ngữ pháp"
   },
   "ex3b_tree_drill": {
     "target_branch": "Adverb hoặc Adjective",
-    "sentence": "câu tiếng Anh chứa [____ (từ gốc)]",
+    "sentence": "câu thực tế chứa [____ (từ gốc)]",
     "correct_form": "dạng đúng",
     "why": "giải thích ngữ pháp"
   }
 }`;
+  }
 
   try {
     const data = await callGeminiApiWithFallback(prompt, 'Chỉ trả về JSON hợp lệ.');
     renderVocabPracticeContent(data, vocabItem);
   } catch (err) {
-    let msg = err.message || 'Lỗi không xác định khi tải bài tập.';
-    if (err.code === 'NO_API_KEY') {
-      msg = 'Bạn chưa kết nối Gemini API Key. Hãy nhập API Key để tạo bài tập từ vựng chuyên sâu!';
-    } else if ((err.message || '').toLowerCase().includes('resource_exhausted')) {
-      msg = 'Máy chủ Google AI đang tạm bận (Resource exhausted). Vui lòng bấm thử lại sau vài giây!';
-    }
-    $('practiceModalBody').innerHTML = `
-      <div style="text-align:center; padding:30px; color:var(--sp-orange);">
-        <strong style="font-size:15px;">Chưa thể tải bài tập AI:</strong>
-        <p style="font-size:13px; margin:8px 0 16px;">${escapeHtml(msg)}</p>
-        <button class="sp-btn-secondary" onclick="openVocabPracticeModal(activePracticingWord)">🔄 Thử lại ngay</button>
-      </div>
-    `;
+    console.warn('AI practice load failed, using structured practical fallback:', err);
+    const offlineData = buildOfflinePracticeData(vocabItem);
+    renderVocabPracticeContent(offlineData, vocabItem);
   }
 }
 
 function renderVocabPracticeContent(data, vocabItem) {
+  const isChunk = !!vocabItem.isChunk;
+  const displayTitle = vocabItem.phrase || vocabItem.word || '';
   const currentStage = Math.min(5, Math.max(0, parseInt(vocabItem.srsStage ?? 0, 10) || 0));
   const currentTier = getSrsTier(currentStage);
   const currentScore = typeof vocabItem.masteryScore === 'number' ? vocabItem.masteryScore : currentStage * 20;
@@ -5488,15 +5979,15 @@ function renderVocabPracticeContent(data, vocabItem) {
             ⚡ PHIÊN ÔN TẬP TỔNG HỢP
           </span>
           <span style="font-size:13px; font-weight:800; color:#fff;">
-            Từ ${vocabReviewIndex + 1} / ${vocabReviewQueue.length}
+            Mục ${vocabReviewIndex + 1} / ${vocabReviewQueue.length}
           </span>
         </div>
         <div style="font-size:11.5px; color:var(--sp-subtext); margin-top:2px;">
-          Đang ôn: <strong style="color:#fff;">${escapeHtml(vocabItem.word)}</strong> • Đã hoàn thành <strong>${vocabReviewResults.length}</strong> từ
+          Đang ôn: <strong style="color:#fff;">${escapeHtml(displayTitle)}</strong> • Đã hoàn thành <strong>${vocabReviewResults.length}</strong> mục
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:6px;">
-        <button id="queueSkipBtn" class="sp-btn-secondary" type="button" style="padding:4px 10px; font-size:11.5px; cursor:pointer;" title="Bỏ qua từ này và sang từ tiếp theo">
+        <button id="queueSkipBtn" class="sp-btn-secondary" type="button" style="padding:4px 10px; font-size:11.5px; cursor:pointer;" title="Bỏ qua và sang mục tiếp theo">
           Bỏ qua ⏭️
         </button>
         <button id="queueStopBtn" class="sp-btn-secondary" type="button" style="padding:4px 10px; font-size:11.5px; border-color:var(--sp-red); color:var(--sp-red); cursor:pointer;" title="Dừng phiên ôn">
@@ -5509,133 +6000,203 @@ function renderVocabPracticeContent(data, vocabItem) {
     </div>
   ` : '';
 
-  const tree = data.vocab_tree || {};
-  const rootWord = tree.root || vocabItem.word;
-  const verbInfo = tree.verb || (data.word_family || []).find(f => /verb|động/i.test(f.type)) || { word: '—', vi: '' };
-  const nounInfo = tree.noun || (data.word_family || []).find(f => /noun|danh/i.test(f.type)) || { word: '—', vi: '' };
-  const adjInfo = tree.adjective || (data.word_family || []).find(f => /adj|tính/i.test(f.type)) || { word: '—', vi: '' };
-  const advInfo = tree.adverb || (data.word_family || []).find(f => /adv|trạng/i.test(f.type)) || { word: '—', vi: '' };
+  const offlineNoticeHtml = data.is_offline ? `
+    <div style="background:rgba(255,164,43,0.1); border:1px solid rgba(255,164,43,0.3); border-radius:8px; padding:8px 12px; font-size:12px; color:var(--sp-orange); margin-bottom:12px;">
+      ℹ️ Đang chạy chế độ ôn ngoại tuyến (chưa kết nối Gemini API hoặc AI tạm bận). Bạn vẫn có thể ôn và lưu cấp SRS bình thường!
+    </div>
+  ` : '';
 
-  let collocHtml = (data.collocations || []).map(c => `
-    <span class="sp-colloc-tag">${escapeHtml(c.en)} <small style="color:rgba(255,255,255,0.7); font-weight:normal;">(${escapeHtml(c.vi)})</small></span>
-  `).join('');
+  let overviewHtml = '';
+  if (isChunk) {
+    const bp = data.chunk_blueprint || {};
+    const situations = Array.isArray(bp.real_life_situations) ? bp.real_life_situations : [];
+    const variations = Array.isArray(bp.variations) ? bp.variations : [];
+    overviewHtml = `
+      <div class="sp-deep-card" style="background:linear-gradient(135deg, rgba(168,85,247,0.12) 0%, #151515 100%); border:1px solid rgba(168,85,247,0.4); border-radius:10px; padding:16px;">
+        <div style="font-size:12.5px; font-weight:800; color:#d8b4fe; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px;">
+          🧩 GIẢI PHẪU CHUNK &amp; KHUNG TÁI SỬ DỤNG THỰC TIỄN
+        </div>
+        <div style="background:rgba(0,0,0,0.35); border:1px dashed rgba(168,85,247,0.45); border-radius:8px; padding:10px 12px; margin-bottom:10px;">
+          <div style="font-size:11px; color:var(--sp-subtext); text-transform:uppercase; font-weight:700;">Khung công thức mở rộng (Reusable Pattern):</div>
+          <div style="font-size:14.5px; font-weight:800; color:#fff; margin-top:3px; font-family:monospace;">${escapeHtml(bp.reusable_pattern || displayTitle)}</div>
+        </div>
+        ${bp.core_mechanics ? `<div style="font-size:12.5px; color:#dbe4f8; margin-bottom:10px; line-height:1.5;">🔧 <strong>Chốt ngữ pháp/giới từ:</strong> ${escapeHtml(bp.core_mechanics)}</div>` : ''}
+        ${situations.length > 0 ? `
+          <div style="margin-bottom:10px;">
+            <div style="font-size:11.5px; font-weight:700; color:var(--sp-green); margin-bottom:4px;">📌 Bối cảnh dùng thực tế:</div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              ${situations.map(s => `<span class="sp-pill" style="font-size:11.5px; padding:3px 9px; background:rgba(29,185,84,0.12); border-color:rgba(29,185,84,0.3);">${escapeHtml(s)}</span>`).join('')}
+            </div>
+          </div>
+        ` : ''}
+        ${variations.length > 0 ? `
+          <div>
+            <div style="font-size:11.5px; font-weight:700; color:#4dabf7; margin-bottom:6px;">🔁 Biến thể thực tế cùng khung:</div>
+            <div style="display:grid; gap:6px;">
+              ${variations.map(v => `
+                <div style="background:#1e1e1e; border-radius:6px; padding:7px 10px; font-size:12.5px;">
+                  <strong style="color:#fff;">"${escapeHtml(v.en)}"</strong>
+                  <span style="color:var(--sp-subtext); margin-left:6px;">— ${escapeHtml(v.vi)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  } else {
+    const tree = data.vocab_tree || {};
+    const rootWord = tree.root || displayTitle;
+    const verbInfo = tree.verb || { word: '—', vi: '' };
+    const nounInfo = tree.noun || { word: '—', vi: '' };
+    const adjInfo = tree.adjective || { word: '—', vi: '' };
+    const advInfo = tree.adverb || { word: '—', vi: '' };
 
-  const drillA = data.ex3a_tree_drill || data.ex3_word_form || { sentence: `The [____ (${vocabItem.word})] was noted.`, correct_form: '', why: '' };
-  const drillB = data.ex3b_tree_drill || { sentence: `They worked [____ (${vocabItem.word})] on this project.`, correct_form: '', why: '' };
+    const chunksArr = Array.isArray(data.practical_chunks) ? data.practical_chunks : [];
+    const chunksHtml = chunksArr.map((c, idx) => {
+      const saved = isChunkSaved(c.chunk || '');
+      return `
+        <div style="background:#181818; border:1px solid rgba(168,85,247,0.28); border-left:3px solid #a855f7; border-radius:8px; padding:10px 12px; margin-bottom:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
+            <div>
+              <span style="font-size:14px; font-weight:800; color:#fff;">${escapeHtml(c.chunk || '')}</span>
+              ${c.pattern ? `<span style="font-size:11.5px; color:#c084fc; font-family:monospace; margin-left:6px;">(${escapeHtml(c.pattern)})</span>` : ''}
+            </div>
+            <button type="button" class="sp-pill quick-save-chunk-btn" data-idx="${idx}" style="padding:2px 9px; font-size:11px; border-color:rgba(168,85,247,0.5); color:${saved ? '#fff' : '#d8b4fe'}; background:${saved ? '#a855f7' : 'transparent'}; cursor:pointer;">
+              ${saved ? '★ Đã lưu Chunk' : '+ Lưu Chunk'}
+            </button>
+          </div>
+          <div style="font-size:12.5px; color:#dbe4f8; margin-top:3px;">${escapeHtml(c.vi || '')} ${c.real_context ? `<span style="color:var(--sp-green); font-size:11.5px;">• 🎯 ${escapeHtml(c.real_context)}</span>` : ''}</div>
+          ${c.example ? `<div style="font-size:12px; color:var(--sp-subtext); font-style:italic; margin-top:3px;">↳ "${escapeHtml(c.example)}"</div>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    overviewHtml = `
+      <!-- 1A. Vocab Tree Diagram -->
+      <div class="sp-deep-card" style="background:#151515; border:1px solid rgba(29, 185, 84, 0.3); border-radius:10px; padding:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div style="font-size:12.5px; font-weight:800; color:var(--sp-green); text-transform:uppercase; letter-spacing:0.5px; display:flex; align-items:center; gap:6px;">
+            <span>🌳</span> SƠ ĐỒ VOCAB TREE (CÁC NHÁNH HỌ TỪ)
+          </div>
+          <span style="font-size:11px; background:rgba(255,255,255,0.06); padding:3px 8px; border-radius:12px; color:var(--sp-subtext);">
+            Gốc từ: <strong style="color:#fff;">${escapeHtml(rootWord)}</strong>
+          </span>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; margin-bottom:8px;">
+          <div style="background:#1e1e1e; border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:10px;">
+            <div style="font-size:10.5px; font-weight:800; color:#4dabf7; text-transform:uppercase; margin-bottom:4px;">🌿 Verb</div>
+            <div style="font-size:13.5px; font-weight:700; color:#fff;">${escapeHtml(verbInfo.word || '—')}</div>
+            <div style="font-size:11.5px; color:var(--sp-subtext); margin-top:2px;">${escapeHtml(verbInfo.vi || '')}</div>
+          </div>
+          <div style="background:#1e1e1e; border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:10px;">
+            <div style="font-size:10.5px; font-weight:800; color:#ffd43b; text-transform:uppercase; margin-bottom:4px;">🌿 Noun</div>
+            <div style="font-size:13.5px; font-weight:700; color:#fff;">${escapeHtml(nounInfo.word || '—')}</div>
+            <div style="font-size:11.5px; color:var(--sp-subtext); margin-top:2px;">${escapeHtml(nounInfo.vi || '')}</div>
+          </div>
+          <div style="background:#1e1e1e; border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:10px;">
+            <div style="font-size:10.5px; font-weight:800; color:#69db7c; text-transform:uppercase; margin-bottom:4px;">🌿 Adj</div>
+            <div style="font-size:13.5px; font-weight:700; color:#fff;">${escapeHtml(adjInfo.word || '—')}</div>
+            <div style="font-size:11.5px; color:var(--sp-subtext); margin-top:2px;">${escapeHtml(adjInfo.vi || '')}</div>
+          </div>
+          <div style="background:#1e1e1e; border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:10px;">
+            <div style="font-size:10.5px; font-weight:800; color:#ff922b; text-transform:uppercase; margin-bottom:4px;">🌿 Adv</div>
+            <div style="font-size:13.5px; font-weight:700; color:#fff;">${escapeHtml(advInfo.word || '—')}</div>
+            <div style="font-size:11.5px; color:var(--sp-subtext); margin-top:2px;">${escapeHtml(advInfo.vi || '')}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1B. Practical Chunks Library -->
+      <div class="sp-deep-card" style="border:1px solid rgba(168,85,247,0.35);">
+        <div style="font-size:12px; font-weight:800; color:#d8b4fe; text-transform:uppercase; margin-bottom:10px;">
+          🧩 HỌC THEO CHUNK THỰC CHIẾN (LƯU NGAY CỤM HAY ĐỂ DÙNG NGOÀI ĐỜI):
+        </div>
+        <div>${chunksHtml || '<div style="color:var(--sp-subtext); font-size:12.5px;">Đang tổng hợp chunk...</div>'}</div>
+      </div>
+    `;
+  }
+
+  const chunkFill = data.ex1a_chunk_fill || {};
+  const practicalUse = data.ex1b_practical_use || {};
+  const meaningData = data.ex2_meaning || {};
+  const drillA = data.ex3a_tree_drill || { sentence: `The [____ (${displayTitle})] was noted.`, correct_form: '', why: '' };
+  const drillB = data.ex3b_tree_drill || { sentence: `They worked [____ (${displayTitle})] on this project.`, correct_form: '', why: '' };
 
   $('practiceModalBody').innerHTML = `
     ${queueBarHtml}
-    <!-- 1. Interactive Vocab Tree Diagram -->
-    <div class="sp-deep-card" style="background:#151515; border:1px solid rgba(29, 185, 84, 0.3); border-radius:10px; padding:16px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <div style="font-size:12.5px; font-weight:800; color:var(--sp-green); text-transform:uppercase; letter-spacing:0.5px; display:flex; align-items:center; gap:6px;">
-          <span>🌳</span> SƠ ĐỒ VOCAB TREE (CÂY HỌ TỪ VỰNG IELTS)
-        </div>
-        <span style="font-size:11px; background:rgba(255,255,255,0.06); padding:3px 8px; border-radius:12px; color:var(--sp-subtext);">
-          Gốc từ: <strong style="color:#fff;">${escapeHtml(rootWord)}</strong>
-        </span>
-      </div>
+    ${offlineNoticeHtml}
+    ${overviewHtml}
 
-      <!-- Vocab Tree Branches Grid -->
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; margin-bottom:12px;">
-        <!-- Verb Branch -->
-        <div style="background:#1e1e1e; border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:10px;">
-          <div style="font-size:10.5px; font-weight:800; color:#4dabf7; text-transform:uppercase; margin-bottom:4px;">🌿 Động từ (Verb)</div>
-          <div style="font-size:13.5px; font-weight:700; color:#fff;">${escapeHtml(verbInfo.word || '—')}</div>
-          <div style="font-size:11.5px; color:var(--sp-subtext); margin-top:2px;">${escapeHtml(verbInfo.vi || '')}</div>
-        </div>
-
-        <!-- Noun Branch -->
-        <div style="background:#1e1e1e; border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:10px;">
-          <div style="font-size:10.5px; font-weight:800; color:#ffd43b; text-transform:uppercase; margin-bottom:4px;">🌿 Danh từ (Noun)</div>
-          <div style="font-size:13.5px; font-weight:700; color:#fff;">${escapeHtml(nounInfo.word || '—')}</div>
-          <div style="font-size:11.5px; color:var(--sp-subtext); margin-top:2px;">${escapeHtml(nounInfo.vi || '')}</div>
-        </div>
-
-        <!-- Adjective Branch -->
-        <div style="background:#1e1e1e; border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:10px;">
-          <div style="font-size:10.5px; font-weight:800; color:#69db7c; text-transform:uppercase; margin-bottom:4px;">🌿 Tính từ (Adj)</div>
-          <div style="font-size:13.5px; font-weight:700; color:#fff;">${escapeHtml(adjInfo.word || '—')}</div>
-          <div style="font-size:11.5px; color:var(--sp-subtext); margin-top:2px;">${escapeHtml(adjInfo.vi || '')}</div>
-        </div>
-
-        <!-- Adverb Branch -->
-        <div style="background:#1e1e1e; border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:10px;">
-          <div style="font-size:10.5px; font-weight:800; color:#ff922b; text-transform:uppercase; margin-bottom:4px;">🌿 Trạng từ (Adv)</div>
-          <div style="font-size:13.5px; font-weight:700; color:#fff;">${escapeHtml(advInfo.word || '—')}</div>
-          <div style="font-size:11.5px; color:var(--sp-subtext); margin-top:2px;">${escapeHtml(advInfo.vi || '')}</div>
-        </div>
-      </div>
-
-      <div style="font-size:11px; color:var(--sp-subtext); line-height:1.4;">
-        ⚠️ <strong>Nguyên tắc thành thạo IELTS:</strong> Bạn phải làm chủ toàn bộ các nhánh trong Vocab Tree (Verb, Noun, Adj, Adv) mới có thể đạt mức Nhuần nhuyễn (Cấp 4) và Master (Cấp 5).
-      </div>
-    </div>
-
-    <!-- 2. Collocations -->
+    <!-- Bài 1: Lắp ghép Chunk theo ngữ cảnh thực tế -->
     <div class="sp-deep-card">
-      <div style="font-size:12px; font-weight:800; color:var(--sp-blue); text-transform:uppercase; margin-bottom:8px;">Collocations IELTS phổ biến của họ từ này:</div>
-      <div>${collocHtml || 'Không có collocations'}</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px;">
+        <span style="font-size:12px; font-weight:800; color:#c084fc; text-transform:uppercase;">
+          1. Khớp Chunk vào Ngữ cảnh Thực tế ${chunkFill.context_label ? `(${escapeHtml(chunkFill.context_label)})` : ''}
+        </span>
+        <button class="sp-btn-secondary" id="toggleHint1Btn" type="button" style="padding:2px 8px; font-size:11px;">💡 Đáp án</button>
+      </div>
+      <div style="font-size:14.5px; font-weight:600; color:#fff; margin-bottom:6px; line-height:1.5;">"${escapeHtml(chunkFill.sentence || '')}"</div>
+      ${chunkFill.hint_vi ? `<div style="font-size:12px; color:var(--sp-orange); margin-bottom:8px;">💡 Gợi ý ý cần điền: <em>${escapeHtml(chunkFill.hint_vi)}</em></div>` : ''}
+      <input type="text" id="practiceInput1a" style="width:100%; padding:9px 12px; border-radius:6px; border:1px solid var(--sp-border); background:#121212; color:#fff; font-size:13.5px; outline:none;" placeholder="Điền đúng chuỗi Chunk vào chỗ [____]...">
+      <div id="hint1Box" style="display:none; margin-top:8px; font-size:12.5px; background:rgba(255,255,255,0.04); padding:8px 10px; border-radius:6px; color:var(--sp-subtext);">
+        <strong style="color:var(--sp-green);">Chunk chuẩn:</strong> "${escapeHtml(chunkFill.correct_chunk || '')}" ${chunkFill.why ? `— ${escapeHtml(chunkFill.why)}` : ''}
+      </div>
     </div>
 
-    <!-- 3. Bài tập 1: Dịch Việt -> Anh -->
+    <!-- Bài 2: Tự ứng dụng Chunk vào tình huống thực tế của riêng bạn -->
+    <div class="sp-deep-card" style="border:1px solid rgba(29,185,84,0.3);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px;">
+        <span style="font-size:12px; font-weight:800; color:var(--sp-green); text-transform:uppercase;">
+          2. Ứng dụng Thực tiễn (Tự dùng Chunk cho tình huống thật của bạn)
+        </span>
+        <button class="sp-btn-secondary" id="toggleHint1bBtn" type="button" style="padding:2px 8px; font-size:11px;">💡 Câu mẫu</button>
+      </div>
+      ${practicalUse.target_chunk ? `<div style="font-size:12px; color:#d8b4fe; margin-bottom:6px;">🧩 Chunk áp dụng: <strong>"${escapeHtml(practicalUse.target_chunk)}"</strong></div>` : ''}
+      <div style="font-size:14px; font-weight:600; color:#fff; margin-bottom:8px; line-height:1.5;">${escapeHtml(practicalUse.prompt_vi || `Hãy tự viết 1 câu tiếng Anh thực tế nói về công việc hoặc cuộc sống hàng ngày có ứng dụng "${displayTitle}".`)}</div>
+      <textarea id="practiceInput1b" style="width:100%; min-height:70px; padding:9px 12px; border-radius:6px; border:1px solid var(--sp-border); background:#121212; color:#fff; font-size:13.5px; outline:none; resize:vertical;" placeholder="Viết 1 câu tự nhiên nói về công việc/đời sống thật có dùng chunk này..."></textarea>
+      <div id="hint1bBox" style="display:none; margin-top:8px; font-size:12.5px; background:rgba(255,255,255,0.04); padding:8px 10px; border-radius:6px; color:var(--sp-subtext);">
+        <strong style="color:var(--sp-green);">Ví dụ thực tế tham khảo:</strong> "${escapeHtml(practicalUse.sample_answer || '')}"
+      </div>
+    </div>
+
+    <!-- Bài 3: Phản xạ nghĩa thực tế -->
     <div class="sp-deep-card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
         <span style="font-size:12px; font-weight:800; color:var(--sp-orange); text-transform:uppercase;">
-          1. Bài tập Dịch tình huống IELTS (Dùng từ mục tiêu "${escapeHtml(vocabItem.word)}")
-        </span>
-        <button class="sp-btn-secondary" id="toggleHint1Btn" type="button" style="padding:2px 8px; font-size:11px;">💡 Gợi ý</button>
-      </div>
-      <div style="font-size:14.5px; font-weight:600; color:#fff; margin-bottom:8px;">"${escapeHtml(data.ex1_vi_to_en?.vi || '')}"</div>
-      <input type="text" id="practiceInput1" style="width:100%; padding:9px 12px; border-radius:6px; border:1px solid var(--sp-border); background:#121212; color:#fff; font-size:13.5px; outline:none;" placeholder="Gõ câu dịch tiếng Anh của bạn (dùng từ '${escapeHtml(vocabItem.word)}')...">
-      <div id="hint1Box" style="display:none; margin-top:8px; font-size:12.5px; background:rgba(255,255,255,0.04); padding:8px 10px; border-radius:6px; color:var(--sp-subtext);">
-        <strong style="color:var(--sp-green);">Đáp án mẫu:</strong> "${escapeHtml(data.ex1_vi_to_en?.sample_en || '')}"
-      </div>
-    </div>
-
-    <!-- 4. Bài tập 2: Nhớ nghĩa tiếng Việt -->
-    <div class="sp-deep-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-        <span style="font-size:12px; font-weight:800; color:var(--sp-green); text-transform:uppercase;">
-          2. Bài tập Phản xạ nghĩa từ vựng (Chỉ gõ nghĩa tiếng Việt của từ)
+          3. Phản xạ nghĩa tiếng Việt nhanh
         </span>
         <button class="sp-btn-secondary" id="toggleHint2Btn" type="button" style="padding:2px 8px; font-size:11px;">💡 Gợi ý</button>
       </div>
       <div style="font-size:14px; font-weight:600; color:#fff; margin-bottom:8px;">
-        Từ <span style="color:var(--sp-green); font-size:15px; font-weight:800;">"${escapeHtml(vocabItem.word)}"</span> có nghĩa tiếng Việt là gì?
-        ${(data.ex2_meaning?.example_context || data.ex2_en_to_vi?.en) ? `<div style="font-size:12px; color:var(--sp-subtext); margin-top:4px; font-weight:normal;">💡 Ví dụ ngữ cảnh: <em>"${escapeHtml(data.ex2_meaning?.example_context || data.ex2_en_to_vi?.en)}"</em></div>` : ''}
+        Cụm / Từ <span style="color:var(--sp-green); font-size:15px; font-weight:800;">"${escapeHtml(displayTitle)}"</span> dùng để diễn đạt ý gì trong thực tế?
       </div>
-      <input type="text" id="practiceInput2" style="width:100%; padding:9px 12px; border-radius:6px; border:1px solid var(--sp-border); background:#121212; color:#fff; font-size:13.5px; outline:none;" placeholder="Gõ nghĩa tiếng Việt của từ '${escapeHtml(vocabItem.word)}'...">
+      <input type="text" id="practiceInput2" style="width:100%; padding:9px 12px; border-radius:6px; border:1px solid var(--sp-border); background:#121212; color:#fff; font-size:13.5px; outline:none;" placeholder="Gõ nhanh nghĩa tiếng Việt...">
       <div id="hint2Box" style="display:none; margin-top:8px; font-size:12.5px; background:rgba(255,255,255,0.04); padding:8px 10px; border-radius:6px; color:var(--sp-subtext);">
-        <strong style="color:var(--sp-green);">Nghĩa chuẩn xác:</strong> "${escapeHtml(data.ex2_meaning?.correct_meaning || vocabItem.meaning || data.ex2_en_to_vi?.sample_vi || '')}"
+        <strong style="color:var(--sp-green);">Nghĩa chuẩn:</strong> "${escapeHtml(meaningData.correct_meaning || vocabItem.meaning || '')}"
       </div>
     </div>
 
-    <!-- 5. Bài tập 3: Thử thách Vocab Tree Đa nhánh -->
+    ${!isChunk ? `
+    <!-- Bài 4 (cho Từ đơn): Thử thách Vocab Tree Đa nhánh -->
     <div class="sp-deep-card" style="border:1px solid rgba(77, 171, 247, 0.25);">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <span style="font-size:12px; font-weight:800; color:#4dabf7; text-transform:uppercase;">
-          3. Thử thách Vocab Tree (Biến đổi các nhánh họ hàng trong câu)
+          4. Kiểm tra Vocab Tree (Chia đúng họ từ trong ngữ cảnh)
         </span>
         <button class="sp-btn-secondary" id="toggleHint3Btn" type="button" style="padding:2px 8px; font-size:11px;">💡 Gợi ý</button>
       </div>
 
-      <!-- Drill A -->
-      <div style="margin-bottom:14px; background:rgba(0,0,0,0.25); padding:10px 12px; border-radius:6px;">
-        <div style="font-size:11.5px; font-weight:700; color:#ffd43b; margin-bottom:4px;">
-          Nhánh A: ${escapeHtml(drillA.target_branch || 'Danh từ / Động từ')}
-        </div>
+      <div style="margin-bottom:12px; background:rgba(0,0,0,0.25); padding:10px 12px; border-radius:6px;">
+        <div style="font-size:11.5px; font-weight:700; color:#ffd43b; margin-bottom:4px;">Nhánh A: ${escapeHtml(drillA.target_branch || 'Danh từ / Động từ')}</div>
         <div style="font-size:13.5px; font-weight:600; color:#fff; margin-bottom:6px;">${escapeHtml(drillA.sentence || '')}</div>
-        <input type="text" id="practiceInput3a" style="width:100%; max-width:280px; padding:8px 12px; border-radius:6px; border:1px solid var(--sp-border); background:#121212; color:#fff; font-size:13px; outline:none;" placeholder="Điền dạng từ đúng của nhánh A...">
+        <input type="text" id="practiceInput3a" style="width:100%; max-width:280px; padding:8px 12px; border-radius:6px; border:1px solid var(--sp-border); background:#121212; color:#fff; font-size:13px; outline:none;" placeholder="Điền dạng từ đúng...">
       </div>
 
-      <!-- Drill B -->
       <div style="background:rgba(0,0,0,0.25); padding:10px 12px; border-radius:6px;">
-        <div style="font-size:11.5px; font-weight:700; color:#ff922b; margin-bottom:4px;">
-          Nhánh B: ${escapeHtml(drillB.target_branch || 'Tính từ / Trạng từ')}
-        </div>
+        <div style="font-size:11.5px; font-weight:700; color:#ff922b; margin-bottom:4px;">Nhánh B: ${escapeHtml(drillB.target_branch || 'Tính từ / Trạng từ')}</div>
         <div style="font-size:13.5px; font-weight:600; color:#fff; margin-bottom:6px;">${escapeHtml(drillB.sentence || '')}</div>
-        <input type="text" id="practiceInput3b" style="width:100%; max-width:280px; padding:8px 12px; border-radius:6px; border:1px solid var(--sp-border); background:#121212; color:#fff; font-size:13px; outline:none;" placeholder="Điền dạng từ đúng của nhánh B...">
+        <input type="text" id="practiceInput3b" style="width:100%; max-width:280px; padding:8px 12px; border-radius:6px; border:1px solid var(--sp-border); background:#121212; color:#fff; font-size:13px; outline:none;" placeholder="Điền dạng từ đúng...">
       </div>
 
       <div id="hint3Box" style="display:none; margin-top:10px; font-size:12px; background:rgba(255,255,255,0.04); padding:8px 10px; border-radius:6px; color:var(--sp-subtext);">
@@ -5643,6 +6204,7 @@ function renderVocabPracticeContent(data, vocabItem) {
         <div style="margin-top:4px;"><strong style="color:#ff922b;">Nhánh B:</strong> "${escapeHtml(drillB.correct_form || '')}" — ${escapeHtml(drillB.why || '')}</div>
       </div>
     </div>
+    ` : ''}
 
     <!-- AI Evaluation CTA -->
     <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:16px; margin-top:16px;">
@@ -5660,30 +6222,32 @@ function renderVocabPracticeContent(data, vocabItem) {
       </div>
 
       <button class="sp-pill green" id="aiEvaluatePracticeBtn" type="button" style="width:100%; padding:12px; font-size:14.5px; font-weight:800; justify-content:center; display:flex; align-items:center; gap:8px; cursor:pointer;">
-        <span>🤖</span> Nộp bài để AI Chấm Điểm & Đánh Giá Thành Thạo Cả Vocab Tree
+        <span>🤖</span> ${isChunk ? 'Chấm Điểm Ứng Dụng Chunk Thực Chiến' : 'Nộp Bài Đánh Giá Chunk & Vocab Tree'}
       </button>
-      <div style="font-size:11.5px; color:var(--sp-subtext); text-align:center; margin-top:8px; line-height:1.4;">
-        Gemini AI sẽ chấm điểm toàn diện cả <strong>từ mục tiêu</strong> và <strong>các nhánh trong Vocab Tree</strong> để xếp cấp độ thuộc chuẩn khoa học!
-      </div>
 
-      <!-- AI Evaluation Result Report Box -->
       <div id="aiPracticeReportContainer" style="display:none;"></div>
     </div>
   `;
 
   // Bind hints
-  $('toggleHint1Btn').onclick = () => {
-    const box = $('hint1Box');
-    box.style.display = box.style.display === 'none' ? 'block' : 'none';
-  };
-  $('toggleHint2Btn').onclick = () => {
-    const box = $('hint2Box');
-    box.style.display = box.style.display === 'none' ? 'block' : 'none';
-  };
-  $('toggleHint3Btn').onclick = () => {
-    const box = $('hint3Box');
-    box.style.display = box.style.display === 'none' ? 'block' : 'none';
-  };
+  if ($('toggleHint1Btn')) $('toggleHint1Btn').onclick = () => { const b = $('hint1Box'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; };
+  if ($('toggleHint1bBtn')) $('toggleHint1bBtn').onclick = () => { const b = $('hint1bBox'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; };
+  if ($('toggleHint2Btn')) $('toggleHint2Btn').onclick = () => { const b = $('hint2Box'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; };
+  if ($('toggleHint3Btn')) $('toggleHint3Btn').onclick = () => { const b = $('hint3Box'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; };
+
+  // Bind quick save chunk buttons inside Vocab practice
+  $('practiceModalBody').querySelectorAll('.quick-save-chunk-btn').forEach(btn => {
+    btn.onclick = () => {
+      const idx = parseInt(btn.dataset.idx, 10);
+      const c = (data.practical_chunks || [])[idx];
+      if (!c || !c.chunk) return;
+      const nowSaved = toggleSaveChunk(c.chunk, c.vi, c.pattern, c.example, c.real_context ? [c.real_context] : []);
+      btn.textContent = nowSaved ? '★ Đã lưu Chunk' : '+ Lưu Chunk';
+      btn.style.background = nowSaved ? '#a855f7' : 'transparent';
+      btn.style.color = nowSaved ? '#fff' : '#d8b4fe';
+      showToast(nowSaved ? `🧩 Đã lưu "${c.chunk}" vào Kho Chunk!` : `Đã gỡ "${c.chunk}" khỏi Kho Chunk.`);
+    };
+  });
 
   // Bind queue controls
   if ($('queueSkipBtn')) $('queueSkipBtn').onclick = () => skipCurrentReviewWord();
@@ -5691,25 +6255,26 @@ function renderVocabPracticeContent(data, vocabItem) {
 
   // Bind AI Evaluation
   $('aiEvaluatePracticeBtn').onclick = async () => {
-    const ans1 = ($('practiceInput1')?.value || '').trim();
+    const ans1a = ($('practiceInput1a')?.value || '').trim();
+    const ans1b = ($('practiceInput1b')?.value || '').trim();
     const ans2 = ($('practiceInput2')?.value || '').trim();
     const ans3a = ($('practiceInput3a')?.value || '').trim();
     const ans3b = ($('practiceInput3b')?.value || '').trim();
 
-    if (!ans1 && !ans2 && !ans3a && !ans3b) {
-      return alert('Vui lòng hoàn thành bài tập phía trên để AI có cơ sở đánh giá độ thành thạo Vocab Tree của bạn!');
+    if (!ans1a && !ans1b && !ans2 && !ans3a && !ans3b) {
+      return alert('Vui lòng làm ít nhất 1 phần bài tập phía trên để chấm điểm và nâng cấp SRS!');
     }
 
     const btn = $('aiEvaluatePracticeBtn');
     btn.disabled = true;
-    btn.innerHTML = `<span class="sp-dot sp-dot-busy" style="display:inline-block; margin-right:6px;"></span> ⏳ AI đang chấm điểm & phân tích Vocab Tree...`;
+    btn.innerHTML = `<span class="sp-dot sp-dot-busy" style="display:inline-block; margin-right:6px;"></span> ⏳ AI đang đánh giá khả năng ứng dụng thực tế...`;
 
     try {
-      const evalResult = await evaluateVocabPracticeWithAi(vocabItem, data, ans1, ans2, ans3a, ans3b);
+      const evalResult = await evaluateVocabPracticeWithAi(vocabItem, data, ans1a, ans1b, ans2, ans3a, ans3b);
       displayAiEvaluationResult(vocabItem, evalResult, data);
     } catch (err) {
       console.warn('AI evaluation error, using fallback:', err);
-      const fallbackResult = localEvaluateVocabPractice(vocabItem, data, ans1, ans2, ans3a, ans3b);
+      const fallbackResult = localEvaluateVocabPractice(vocabItem, data, ans1a, ans1b, ans2, ans3a, ans3b);
       displayAiEvaluationResult(vocabItem, fallbackResult, data);
     } finally {
       btn.disabled = false;
@@ -5718,147 +6283,172 @@ function renderVocabPracticeContent(data, vocabItem) {
   };
 }
 
-async function evaluateVocabPracticeWithAi(vocabItem, data, ans1, ans2, ans3a, ans3b) {
+async function evaluateVocabPracticeWithAi(vocabItem, data, ans1a, ans1b, ans2, ans3a, ans3b) {
+  const isChunk = !!vocabItem.isChunk;
+  const displayTitle = vocabItem.phrase || vocabItem.word || '';
   const currentStage = Math.min(5, Math.max(0, parseInt(vocabItem.srsStage ?? 0, 10) || 0));
   const maxPossibleNextStage = Math.min(5, currentStage + 1);
-  const correctMeaning = data.ex2_meaning?.correct_meaning || vocabItem.meaning || data.ex2_en_to_vi?.sample_vi || '';
-  const drillA = data.ex3a_tree_drill || data.ex3_word_form || {};
+  const chunkFill = data.ex1a_chunk_fill || {};
+  const practicalUse = data.ex1b_practical_use || {};
+  const correctMeaning = data.ex2_meaning?.correct_meaning || vocabItem.meaning || '';
+  const drillA = data.ex3a_tree_drill || {};
   const drillB = data.ex3b_tree_drill || {};
 
-  const evalPrompt = `Bạn là Chuyên gia Khảo thí IELTS & Giảng viên Ngôn ngữ học cấp cao.
-Học viên đang thực hiện bài kiểm tra ĐÁNH GIÁ ĐỘ THÀNH THẠO TOÀN DIỆN CỦA TỪ: "${vocabItem.word}" (Nghĩa: ${vocabItem.meaning}).
+  const evalPrompt = isChunk ? `Bạn là Huấn luyện viên Giao tiếp & Ứng dụng Chunk thực chiến.
+Học viên đang ôn tập Chunk: "${displayTitle}" (Nghĩa: ${correctMeaning}).
 
-⚠️ NGUYÊN TẮC SRS KHÔNG NHẢY CÓC BẬC (BẮT BUỘC TUÂN THỦ):
-- Từ này hiện tại đang ở CẤP ${currentStage}.
-- Dù học viên làm đúng 100 điểm thì phiên ôn tập này cũng CHỈ ĐƯỢC TĂNG TỐI ĐA +1 BẬC (lên Cấp ${maxPossibleNextStage}). Tuyệt đối KHÔNG gán hoặc xưng hô nhảy cóc nhiều bậc trong nhận xét.
-- Nếu điểm tổng >= 65: Từ sẽ lên Cấp ${maxPossibleNextStage} (+1 bậc tuần tự).
-- Nếu điểm tổng < 40: Từ sẽ bị hạ 1 bậc xuống Cấp ${Math.max(0, currentStage - 1)}.
+⚠️ NGUYÊN TẮC SRS KHÔNG NHẢY CÓC BẬC:
+- Hiện tại đang ở CẤP ${currentStage}. Phiên này CHỈ ĐƯỢC TĂNG TỐI ĐA +1 BẬC (lên Cấp ${maxPossibleNextStage}).
 
-⚠️ NGUYÊN TẮC KHẢO THÍ BẮT BUỘC (VOCAB TREE MASTERY PRINCIPLE):
-Để được công nhận là THÀNH THẠO hoặc LÀM CHỦ một từ vựng (Điểm >= 75), học viên BẮT BUỘC PHẢI THÀNH THẠO CẢ VOCAB TREE (CÂY HỌ TỪ VỰNG: gồm cả Động từ, Danh từ, Tính từ, Trạng từ) chứ KHÔNG ĐƯỢC CHỈ BIẾT MỖI TỪ ĐÃ LƯU.
-Nếu học viên làm sai các nhánh biến đổi trong Vocab Tree (Bài 3A hoặc Bài 3B):
-- Điểm tổng KHÔNG ĐƯỢC VƯỢT QUÁ 64 ĐIỂM (Tối đa Cấp 2: Đang tiến bộ / Chưa thành thạo cây từ).
-- Phải chỉ rõ nhánh cây từ vựng bị yếu cần củng cố thêm!
+Dữ liệu bài làm:
+1. Bài 1 (Khớp Chunk vào ngữ cảnh thực tế - 35đ):
+- Câu đề: "${chunkFill.sentence || ''}"
+- Học viên điền: "${ans1a || '(Chưa làm)'}"
+- Đáp án đúng: "${chunkFill.correct_chunk || ''}"
 
-Dữ liệu bài làm của học viên:
-1. Bài 1: Dịch tình huống IELTS (Vận dụng từ mục tiêu "${vocabItem.word}"):
-- Đề bài tiếng Việt: "${data.ex1_vi_to_en?.vi || ''}"
-- Học viên dịch: "${ans1 || '(Chưa làm)'}"
-- Câu mẫu chuẩn: "${data.ex1_vi_to_en?.sample_en || ''}"
+2. Bài 2 (Tự viết câu ứng dụng thực tiễn với Chunk - 40đ):
+- Yêu cầu: "${practicalUse.prompt_vi || ''}"
+- Học viên viết: "${ans1b || '(Chưa làm)'}"
 
-2. Bài 2: Phản xạ nghĩa tiếng Việt của từ mục tiêu "${vocabItem.word}":
+3. Bài 3 (Phản xạ nghĩa thực tế - 25đ):
 - Nghĩa chuẩn: "${correctMeaning}"
 - Học viên trả lời: "${ans2 || '(Chưa làm)'}"
 
-3. Bài 3A: Thử thách Vocab Tree - Nhánh ${drillA.target_branch || 'Danh từ / Động từ'}:
-- Câu ngữ cảnh: "${drillA.sentence || ''}"
-- Học viên điền: "${ans3a || '(Chưa làm)'}"
-- Đáp án đúng: "${drillA.correct_form || ''}"
+Trả về DUY NHẤT JSON hợp lệ (không markdown):
+{
+  "score": 85,
+  "summary_feedback": "Nhận xét ngắn gọn khả năng ứng dụng Chunk này vào công việc/đời sống thực tế.",
+  "ex1a_analysis": { "score": 30, "max_score": 35, "critique": "Nhận xét khớp chunk & giới từ" },
+  "ex1b_analysis": { "score": 35, "max_score": 40, "critique": "Nhận xét câu ứng dụng thực tế", "improved_version": "Câu nâng cấp tự nhiên hơn nếu cần" },
+  "ex2_analysis": { "score": 20, "max_score": 25, "critique": "Nhận xét nghĩa" },
+  "advice": "Mẹo nhớ nhanh để bật ra Chunk này tự nhiên khi nói/viết."
+}` : `Bạn là Huấn luyện viên Từ vựng Thực Chiến & Chuyên gia Vocab Tree.
+Học viên đang ôn tập từ: "${displayTitle}" (Nghĩa: ${correctMeaning}).
 
-4. Bài 3B: Thử thách Vocab Tree - Nhánh ${drillB.target_branch || 'Tính từ / Trạng từ'}:
-- Câu ngữ cảnh: "${drillB.sentence || ''}"
-- Học viên điền: "${ans3b || '(Chưa làm)'}"
-- Đáp án đúng: "${drillB.correct_form || ''}"
+⚠️ NGUYÊN TẮC SRS KHÔNG NHẢY CÓC BẬC:
+- Từ này hiện ở CẤP ${currentStage}. Phiên này CHỈ ĐƯỢC TĂNG TỐI ĐA +1 BẬC (lên Cấp ${maxPossibleNextStage}).
 
-Thang điểm 100:
-- Bài 1 (tối đa 35đ): Vận dụng đúng từ mục tiêu và chuẩn ngữ pháp.
-- Bài 2 (tối đa 25đ): Nhớ đúng nghĩa tiếng Việt của từ.
-- Bài 3A (tối đa 20đ): Chia đúng dạng nhánh Vocab Tree A.
-- Bài 3B (tối đa 20đ): Chia đúng dạng nhánh Vocab Tree B.
+⚠️ NGUYÊN TẮC VOCAB TREE:
+Nếu học viên làm sai nhánh Vocab Tree (Bài 4A hoặc Bài 4B), điểm tổng KHÔNG ĐƯỢC VƯỢT QUÁ 64 ĐIỂM.
 
-Trả về DUY NHẤT chuỗi JSON hợp lệ (không kèm Markdown codeblock):
+Dữ liệu bài làm:
+1. Bài 1 (Khớp Chunk thực tế - 20đ): Câu "${chunkFill.sentence || ''}" | Điền: "${ans1a || '(Chưa làm)'}" | Chuẩn: "${chunkFill.correct_chunk || ''}"
+2. Bài 2 (Tự đặt câu ứng dụng thực tiễn với Chunk - 25đ): Yêu cầu "${practicalUse.prompt_vi || ''}" | Viết: "${ans1b || '(Chưa làm)'}"
+3. Bài 3 (Phản xạ nghĩa nhanh - 15đ): Nghĩa chuẩn "${correctMeaning}" | Trả lời: "${ans2 || '(Chưa làm)'}"
+4. Bài 4A (Vocab Tree ${drillA.target_branch || 'A'} - 20đ): "${drillA.sentence || ''}" | Điền: "${ans3a || '(Chưa làm)'}" | Đúng: "${drillA.correct_form || ''}"
+5. Bài 4B (Vocab Tree ${drillB.target_branch || 'B'} - 20đ): "${drillB.sentence || ''}" | Điền: "${ans3b || '(Chưa làm)'}" | Đúng: "${drillB.correct_form || ''}"
+
+Trả về DUY NHẤT JSON hợp lệ (không markdown):
 {
   "score": 85,
   "tree_mastered": true,
-  "summary_feedback": "Nhận xét tổng quan về độ thành thạo và tiến trình tuần tự lên Cấp ${maxPossibleNextStage} của học viên.",
+  "summary_feedback": "Nhận xét tổng quan khả năng ứng dụng theo Chunk & độ chắc Vocab Tree.",
   "vocab_tree_analysis": {
     "tree_score": 85,
     "branches": {
-      "verb": { "status": "mastered", "comment": "Đã làm chủ nhánh Động từ" },
-      "noun": { "status": "mastered", "comment": "Đã làm chủ nhánh Danh từ" },
-      "adjective": { "status": "mastered", "comment": "Đã làm chủ nhánh Tính từ" },
-      "adverb": { "status": "mastered", "comment": "Đã làm chủ nhánh Trạng từ" }
+      "verb": { "status": "mastered", "comment": "OK" },
+      "noun": { "status": "mastered", "comment": "OK" },
+      "adjective": { "status": "mastered", "comment": "OK" },
+      "adverb": { "status": "mastered", "comment": "OK" }
     }
   },
-  "ex1_analysis": { "score": 30, "max_score": 35, "critique": "Nhận xét bài 1", "improved_version": "Câu tiếng Anh gợi ý chuẩn IELTS hơn nếu có" },
-  "ex2_analysis": { "score": 25, "max_score": 25, "critique": "Nhận xét bài 2" },
-  "ex3a_analysis": { "score": 15, "max_score": 20, "critique": "Nhận xét nhánh 3A" },
-  "ex3b_analysis": { "score": 15, "max_score": 20, "critique": "Nhận xét nhánh 3B" },
-  "advice": "Lời khuyên rèn luyện các nhánh Vocab Tree tiếp theo."
+  "ex1a_analysis": { "score": 18, "max_score": 20, "critique": "Nhận xét khớp chunk" },
+  "ex1b_analysis": { "score": 22, "max_score": 25, "critique": "Nhận xét câu thực tế", "improved_version": "Câu tự nhiên hơn nếu cần" },
+  "ex2_analysis": { "score": 15, "max_score": 15, "critique": "Nhận xét nghĩa" },
+  "ex3a_analysis": { "score": 15, "max_score": 20, "critique": "Nhận xét nhánh A" },
+  "ex3b_analysis": { "score": 15, "max_score": 20, "critique": "Nhận xét nhánh B" },
+  "advice": "Mẹo ghi nhớ và áp dụng ngoài thực tế."
 }`;
 
   return await callGeminiApiWithFallback(evalPrompt, 'Chỉ trả về JSON hợp lệ.');
 }
 
-function localEvaluateVocabPractice(vocabItem, data, ans1, ans2, ans3a, ans3b) {
-  const target = (vocabItem.word || '').toLowerCase();
-  let score1 = 0, score2 = 0, score3a = 0, score3b = 0;
-  let critique1 = '', critique2 = '', critique3a = '', critique3b = '';
+function localEvaluateVocabPractice(vocabItem, data, ans1a, ans1b, ans2, ans3a, ans3b) {
+  const isChunk = !!vocabItem.isChunk;
+  const displayTitle = (vocabItem.phrase || vocabItem.word || '').toLowerCase();
+  const chunkFill = data.ex1a_chunk_fill || {};
+  const expectedChunk = (chunkFill.correct_chunk || displayTitle).toLowerCase().trim();
+  const correctMeaning = (data.ex2_meaning?.correct_meaning || vocabItem.meaning || '').toLowerCase();
 
-  if (ans1) {
-    const a1 = ans1.toLowerCase();
-    if (a1.includes(target)) {
-      score1 = 28;
-      critique1 = `Đã vận dụng thành công từ mục tiêu "${vocabItem.word}" trong câu!`;
+  let score1a = 0, score1b = 0, score2 = 0, score3a = 0, score3b = 0;
+  let c1a = '', c1b = '', c2 = '', c3a = '', c3b = '';
+
+  const max1a = isChunk ? 35 : 20;
+  const max1b = isChunk ? 40 : 25;
+  const max2 = isChunk ? 25 : 15;
+
+  if (ans1a) {
+    const a1a = ans1a.toLowerCase().trim();
+    if (a1a === expectedChunk || a1a.includes(expectedChunk) || expectedChunk.includes(a1a)) {
+      score1a = max1a;
+      c1a = `Chính xác! Đã khớp đúng cụm "${chunkFill.correct_chunk || displayTitle}".`;
     } else {
-      score1 = 12;
-      critique1 = `Câu dịch chưa chứa từ mục tiêu "${vocabItem.word}".`;
+      score1a = Math.round(max1a * 0.45);
+      c1a = `Cần chú ý giới từ & trật tự từ. Gợi ý chuẩn: "${chunkFill.correct_chunk || displayTitle}".`;
     }
-    if (ans1.trim().split(/\s+/).length >= 5) score1 += 7;
   } else {
-    critique1 = 'Bạn chưa làm bài tập này (0/35đ).';
+    c1a = `Chưa hoàn thành phần khớp chunk (0/${max1a}đ).`;
   }
 
-  const correctMeaning = (data.ex2_meaning?.correct_meaning || vocabItem.meaning || data.ex2_en_to_vi?.sample_vi || '').toLowerCase();
+  if (ans1b) {
+    const words = ans1b.trim().split(/\s+/);
+    const hasCore = words.length >= 4;
+    const usesWord = ans1b.toLowerCase().includes(displayTitle.split(/\s+/)[0]);
+    if (hasCore && usesWord) {
+      score1b = max1b;
+      c1b = 'Câu ứng dụng thực tế rõ ràng, đúng ngữ cảnh!';
+    } else if (hasCore) {
+      score1b = Math.round(max1b * 0.65);
+      c1b = 'Đã viết câu hoàn chỉnh, chú ý gắn sát hơn vào khung chunk vừa học.';
+    } else {
+      score1b = Math.round(max1b * 0.35);
+      c1b = 'Câu hơi ngắn, hãy viết đầy đủ chủ ngữ + vị ngữ theo tình huống thực tế.';
+    }
+  } else {
+    c1b = `Chưa viết câu ứng dụng thực tế (0/${max1b}đ).`;
+  }
+
   if (ans2) {
     const a2 = ans2.toLowerCase().trim();
     if (a2.length >= 2 && (correctMeaning.includes(a2) || a2.includes(correctMeaning) || a2 === correctMeaning)) {
-      score2 = 25;
-      critique2 = `Chính xác! Bạn đã nhớ đúng nghĩa tiếng Việt của từ "${vocabItem.word}".`;
+      score2 = max2;
+      c2 = 'Chính xác! Nhớ chắc nghĩa thực tế.';
     } else if (a2.length >= 2) {
-      score2 = 15;
-      critique2 = `Đã trả lời nghĩa tiếng Việt. Nghĩa chuẩn: "${data.ex2_meaning?.correct_meaning || vocabItem.meaning}".`;
+      score2 = Math.round(max2 * 0.7);
+      c2 = `Nghĩa chuẩn: "${data.ex2_meaning?.correct_meaning || vocabItem.meaning}".`;
     } else {
-      score2 = 8;
-      critique2 = 'Nghĩa gõ quá ngắn hoặc chưa đầy đủ.';
+      score2 = Math.round(max2 * 0.3);
+      c2 = 'Câu trả lời hơi ngắn.';
     }
   } else {
-    critique2 = 'Bạn chưa làm bài tập này (0/25đ).';
+    c2 = `Chưa điền nghĩa tiếng Việt (0/${max2}đ).`;
   }
 
-  const drillA = data.ex3a_tree_drill || data.ex3_word_form || {};
-  const correctFormA = (drillA.correct_form || '').trim().toLowerCase();
-  if (ans3a) {
-    if (ans3a.trim().toLowerCase() === correctFormA) {
-      score3a = 20;
-      critique3a = `Chính xác! Dạng đúng của nhánh là "${correctFormA}".`;
-    } else {
-      score3a = 6;
-      critique3a = `Chưa chính xác. Dạng đúng là "${correctFormA}".`;
-    }
+  let totalScore = 0;
+  if (isChunk) {
+    totalScore = Math.min(100, score1a + score1b + score2);
   } else {
-    critique3a = 'Bạn chưa làm nhánh này (0/20đ).';
-  }
+    const drillA = data.ex3a_tree_drill || {};
+    const drillB = data.ex3b_tree_drill || {};
+    const cFormA = (drillA.correct_form || '').trim().toLowerCase();
+    const cFormB = (drillB.correct_form || '').trim().toLowerCase();
 
-  const drillB = data.ex3b_tree_drill || {};
-  const correctFormB = (drillB.correct_form || '').trim().toLowerCase();
-  if (ans3b) {
-    if (ans3b.trim().toLowerCase() === correctFormB) {
-      score3b = 20;
-      critique3b = `Chính xác! Dạng đúng của nhánh là "${correctFormB}".`;
-    } else {
-      score3b = 6;
-      critique3b = `Chưa chính xác. Dạng đúng là "${correctFormB}".`;
+    if (ans3a) {
+      if (ans3a.trim().toLowerCase() === cFormA) { score3a = 20; c3a = `Chính xác! ("${cFormA}")`; }
+      else { score3a = 6; c3a = `Chưa đúng. Đáp án: "${cFormA}".`; }
+    } else { c3a = 'Chưa làm nhánh này (0/20đ).'; }
+
+    if (ans3b) {
+      if (ans3b.trim().toLowerCase() === cFormB) { score3b = 20; c3b = `Chính xác! ("${cFormB}")`; }
+      else { score3b = 6; c3b = `Chưa đúng. Đáp án: "${cFormB}".`; }
+    } else { c3b = 'Chưa làm nhánh này (0/20đ).'; }
+
+    totalScore = Math.min(100, score1a + score1b + score2 + score3a + score3b);
+    if ((score3a < 15 || score3b < 15) && totalScore > 64) {
+      totalScore = 64;
     }
-  } else {
-    critique3b = 'Bạn chưa làm nhánh này (0/20đ).';
   }
 
-  let totalScore = Math.min(100, score1 + score2 + score3a + score3b);
-  // Quy tắc Vocab Tree: Nếu chưa thành thạo 2 nhánh Vocab Tree thì tối đa 64 điểm
-  if ((score3a < 15 || score3b < 15) && totalScore > 64) {
-    totalScore = 64;
-  }
   const curStage = Math.min(5, Math.max(0, parseInt(vocabItem.srsStage ?? 0, 10) || 0));
   const calcNextStage = totalScore >= 65 ? Math.min(5, curStage + 1) : (totalScore < 40 ? Math.max(0, curStage - 1) : curStage);
   const tierInfo = getSrsTier(calcNextStage);
@@ -5867,16 +6457,19 @@ function localEvaluateVocabPractice(vocabItem, data, ans1, ans2, ans3a, ans3b) {
     score: totalScore,
     tier: tierInfo.tier,
     tier_name: tierInfo.name,
-    summary_feedback: `Đánh giá Vocab Tree: Bạn đạt ${totalScore}/100 điểm (Tiến trình: Cấp ${calcNextStage} - ${tierInfo.name}). Để đạt mức Nhuần nhuyễn (Cấp 4-5), bạn cần nắm vững mọi biến thể trong Vocab Tree!`,
-    ex1_analysis: { score: score1, max_score: 35, critique: critique1, improved_version: data.ex1_vi_to_en?.sample_en || '' },
-    ex2_analysis: { score: score2, max_score: 25, critique: critique2 },
-    ex3a_analysis: { score: score3a, max_score: 20, critique: critique3a },
-    ex3b_analysis: { score: score3b, max_score: 20, critique: critique3b },
-    advice: `Luyện tập biến đổi linh hoạt các nhánh Vocab Tree (Noun, Verb, Adj, Adv) trong câu.`
+    summary_feedback: `Đạt ${totalScore}/100 điểm (Cấp ${calcNextStage}: ${tierInfo.name}). Tiếp tục luyện đặt câu theo Chunk để phản xạ tự nhiên ngoài thực tế!`,
+    ex1a_analysis: { score: score1a, max_score: max1a, critique: c1a },
+    ex1b_analysis: { score: score1b, max_score: max1b, critique: c1b, improved_version: data.ex1b_practical_use?.sample_answer || '' },
+    ex2_analysis: { score: score2, max_score: max2, critique: c2 },
+    ex3a_analysis: { score: score3a, max_score: 20, critique: c3a },
+    ex3b_analysis: { score: score3b, max_score: 20, critique: c3b },
+    advice: 'Gắn mỗi Chunk với 1 tình huống công việc hoặc giao tiếp quen thuộc của riêng bạn.'
   };
 }
 
 function displayAiEvaluationResult(vocabItem, evalResult, data) {
+  const isChunk = !!vocabItem.isChunk;
+  const displayTitle = vocabItem.phrase || vocabItem.word || '';
   const score = Math.max(0, Math.min(100, Math.round(evalResult.score || 0)));
   const currentStage = Math.min(5, Math.max(0, parseInt(vocabItem.srsStage ?? 0, 10) || 0));
 
@@ -5891,13 +6484,13 @@ function displayAiEvaluationResult(vocabItem, evalResult, data) {
       stageChangeStatus = `🚀 Lên Cấp ${nextStage} (+1 bậc tuần tự)`;
       stageChangeColor = 'var(--sp-green)';
     } else {
-      stageChangeStatus = `🏆 Đã duy trì Cấp 5 tối đa (Làm chủ IELTS)`;
+      stageChangeStatus = `🏆 Đã duy trì Cấp 5 tối đa`;
       stageChangeColor = '#ffd700';
     }
   } else if (score < 40) {
     nextStage = Math.max(0, currentStage - 1);
     if (nextStage < currentStage) {
-      stageChangeStatus = `⚠️ Hạ xuống Cấp ${nextStage} (-1 bậc để ôn luyện lại)`;
+      stageChangeStatus = `⚠️ Hạ xuống Cấp ${nextStage} (-1 bậc để ôn lại)`;
       stageChangeColor = 'var(--sp-red)';
     } else {
       stageChangeStatus = `⚠️ Giữ ở Cấp 0 (Cần ôn củng cố ngay)`;
@@ -5917,18 +6510,18 @@ function displayAiEvaluationResult(vocabItem, evalResult, data) {
   vocabItem.reviewCount = (vocabItem.reviewCount || 0) + 1;
   vocabItem.lastFeedback = evalResult.summary_feedback || '';
   vocabItem.lastAdvice = evalResult.advice || '';
-  if (data && data.vocab_tree) {
+  if (!isChunk && data && data.vocab_tree) {
     vocabItem.vocabTree = data.vocab_tree;
   }
-  if (evalResult.vocab_tree_analysis) {
+  if (!isChunk && evalResult.vocab_tree_analysis) {
     vocabItem.treeMastery = evalResult.vocab_tree_analysis;
   }
 
   saveState();
   updateVocabCountUi();
-  renderVocabNotebook();
+  if (isChunk) renderChunkNotebook();
+  else renderVocabNotebook();
 
-  // Tức thời gửi kết quả chấm điểm AI qua Discord
   if (isDiscordAutoSendEnabled()) {
     sendDiscordVocabGradedNotification(vocabItem, score, nextStage, nextTierInfo, evalResult).catch(err => console.warn('Discord grade notify error:', err));
   }
@@ -5944,7 +6537,7 @@ function displayAiEvaluationResult(vocabItem, evalResult, data) {
       <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
         <div>
           <div style="font-size:11px; text-transform:uppercase; font-weight:800; color:var(--sp-green); letter-spacing:0.5px;">
-            KẾT QUẢ ĐÁNH GIÁ THÀNH THẠO VOCAB TREE TỪ AI
+            ${isChunk ? 'KẾT QUẢ ÔN TẬP CHUNK THỰC CHIẾN' : 'KẾT QUẢ ĐÁNH GIÁ CHUNK &amp; VOCAB TREE'}
           </div>
           <div style="font-size:22px; font-weight:900; color:#fff; margin-top:2px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <span style="color:${nextTierInfo.color}; font-size:26px;">${score}</span>
@@ -5965,31 +6558,23 @@ function displayAiEvaluationResult(vocabItem, evalResult, data) {
         </div>
       </div>
 
-      <!-- Mastery Bar (Strictly represents SRS stage) -->
       <div class="sp-mastery-bar-wrap" style="height:8px; margin-bottom:10px;">
         <div class="sp-mastery-bar-fill" style="width:${Math.max(8, (nextStage / 5) * 100)}%; background:${nextTierInfo.color};"></div>
       </div>
 
-      <!-- Vocab Tree Mastery Status Banner -->
+      ${!isChunk ? `
       <div style="background:#151515; border:1px solid rgba(77, 171, 247, 0.3); border-radius:8px; padding:10px 12px; margin-bottom:12px;">
         <div style="font-size:11.5px; font-weight:800; color:#4dabf7; text-transform:uppercase; margin-bottom:6px;">
           🌳 ĐỘ THÀNH THẠO CÁC NHÁNH VOCAB TREE:
         </div>
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:6px; font-size:12px;">
-          <div style="background:rgba(255,255,255,0.04); padding:6px 8px; border-radius:6px;">
-            🌿 <strong>Verb:</strong> <span style="color:${treeBranches.verb?.status === 'mastered' ? 'var(--sp-green)' : '#ffd43b'};">${treeBranches.verb?.status === 'mastered' ? '✓ Thành thạo' : 'Cần ôn thêm'}</span>
-          </div>
-          <div style="background:rgba(255,255,255,0.04); padding:6px 8px; border-radius:6px;">
-            🌿 <strong>Noun:</strong> <span style="color:${treeBranches.noun?.status === 'mastered' ? 'var(--sp-green)' : '#ffd43b'};">${treeBranches.noun?.status === 'mastered' ? '✓ Thành thạo' : 'Cần ôn thêm'}</span>
-          </div>
-          <div style="background:rgba(255,255,255,0.04); padding:6px 8px; border-radius:6px;">
-            🌿 <strong>Adj:</strong> <span style="color:${treeBranches.adjective?.status === 'mastered' ? 'var(--sp-green)' : '#ffd43b'};">${treeBranches.adjective?.status === 'mastered' ? '✓ Thành thạo' : 'Cần ôn thêm'}</span>
-          </div>
-          <div style="background:rgba(255,255,255,0.04); padding:6px 8px; border-radius:6px;">
-            🌿 <strong>Adv:</strong> <span style="color:${treeBranches.adverb?.status === 'mastered' ? 'var(--sp-green)' : '#ffd43b'};">${treeBranches.adverb?.status === 'mastered' ? '✓ Thành thạo' : 'Cần ôn thêm'}</span>
-          </div>
+          <div style="background:rgba(255,255,255,0.04); padding:6px 8px; border-radius:6px;">🌿 <strong>Verb:</strong> <span style="color:${treeBranches.verb?.status === 'mastered' ? 'var(--sp-green)' : '#ffd43b'};">${treeBranches.verb?.status === 'mastered' ? '✓ Tốt' : 'Cần ôn'}</span></div>
+          <div style="background:rgba(255,255,255,0.04); padding:6px 8px; border-radius:6px;">🌿 <strong>Noun:</strong> <span style="color:${treeBranches.noun?.status === 'mastered' ? 'var(--sp-green)' : '#ffd43b'};">${treeBranches.noun?.status === 'mastered' ? '✓ Tốt' : 'Cần ôn'}</span></div>
+          <div style="background:rgba(255,255,255,0.04); padding:6px 8px; border-radius:6px;">🌿 <strong>Adj:</strong> <span style="color:${treeBranches.adjective?.status === 'mastered' ? 'var(--sp-green)' : '#ffd43b'};">${treeBranches.adjective?.status === 'mastered' ? '✓ Tốt' : 'Cần ôn'}</span></div>
+          <div style="background:rgba(255,255,255,0.04); padding:6px 8px; border-radius:6px;">🌿 <strong>Adv:</strong> <span style="color:${treeBranches.adverb?.status === 'mastered' ? 'var(--sp-green)' : '#ffd43b'};">${treeBranches.adverb?.status === 'mastered' ? '✓ Tốt' : 'Cần ôn'}</span></div>
         </div>
       </div>
+      ` : ''}
 
       <div style="font-size:13px; color:#fff; line-height:1.5; margin-bottom:14px; background:rgba(0,0,0,0.3); padding:10px 12px; border-radius:6px;">
         ${escapeHtml(evalResult.summary_feedback || '')}
@@ -5998,46 +6583,48 @@ function displayAiEvaluationResult(vocabItem, evalResult, data) {
       <!-- Exercise Breakdowns -->
       <div style="font-size:12px; margin-bottom:14px; display:grid; gap:8px;">
         <div style="background:rgba(255,255,255,0.04); padding:8px 12px; border-radius:6px;">
-          <div style="display:flex; justify-content:space-between; font-weight:700; color:var(--sp-orange); margin-bottom:3px;">
-            <span>Bài 1: Dịch tình huống IELTS</span>
-            <span>${evalResult.ex1_analysis?.score || 0}/${evalResult.ex1_analysis?.max_score || 35}đ</span>
+          <div style="display:flex; justify-content:space-between; font-weight:700; color:#c084fc; margin-bottom:3px;">
+            <span>Bài 1: Khớp Chunk vào ngữ cảnh thực tế</span>
+            <span>${evalResult.ex1a_analysis?.score || 0}/${evalResult.ex1a_analysis?.max_score || (isChunk ? 35 : 20)}đ</span>
           </div>
-          <div style="color:var(--sp-subtext);">${escapeHtml(evalResult.ex1_analysis?.critique || '')}</div>
-          ${evalResult.ex1_analysis?.improved_version ? `
+          <div style="color:var(--sp-subtext);">${escapeHtml(evalResult.ex1a_analysis?.critique || '')}</div>
+        </div>
+
+        <div style="background:rgba(255,255,255,0.04); padding:8px 12px; border-radius:6px;">
+          <div style="display:flex; justify-content:space-between; font-weight:700; color:var(--sp-green); margin-bottom:3px;">
+            <span>Bài 2: Ứng dụng Chunk thực tiễn</span>
+            <span>${evalResult.ex1b_analysis?.score || 0}/${evalResult.ex1b_analysis?.max_score || (isChunk ? 40 : 25)}đ</span>
+          </div>
+          <div style="color:var(--sp-subtext);">${escapeHtml(evalResult.ex1b_analysis?.critique || '')}</div>
+          ${evalResult.ex1b_analysis?.improved_version ? `
             <div style="color:var(--sp-green); margin-top:4px; font-size:11.5px;">
-              ✨ <strong>Bản dịch chuẩn IELTS:</strong> "${escapeHtml(evalResult.ex1_analysis.improved_version)}"
+              ✨ <strong>Gợi ý tự nhiên hơn:</strong> "${escapeHtml(evalResult.ex1b_analysis.improved_version)}"
             </div>
           ` : ''}
         </div>
 
         <div style="background:rgba(255,255,255,0.04); padding:8px 12px; border-radius:6px;">
-          <div style="display:flex; justify-content:space-between; font-weight:700; color:var(--sp-green); margin-bottom:3px;">
-            <span>Bài 2: Phản xạ nghĩa từ vựng</span>
-            <span>${evalResult.ex2_analysis?.score || 0}/${evalResult.ex2_analysis?.max_score || 25}đ</span>
+          <div style="display:flex; justify-content:space-between; font-weight:700; color:var(--sp-orange); margin-bottom:3px;">
+            <span>Bài 3: Phản xạ nghĩa thực tế</span>
+            <span>${evalResult.ex2_analysis?.score || 0}/${evalResult.ex2_analysis?.max_score || (isChunk ? 25 : 15)}đ</span>
           </div>
           <div style="color:var(--sp-subtext);">${escapeHtml(evalResult.ex2_analysis?.critique || '')}</div>
         </div>
 
+        ${!isChunk ? `
         <div style="background:rgba(255,255,255,0.04); padding:8px 12px; border-radius:6px;">
           <div style="display:flex; justify-content:space-between; font-weight:700; color:#ffd43b; margin-bottom:3px;">
-            <span>Bài 3A: Thử thách Vocab Tree (Nhánh A)</span>
-            <span>${evalResult.ex3a_analysis?.score || 0}/${evalResult.ex3a_analysis?.max_score || 20}đ</span>
+            <span>Bài 4A &amp; 4B: Vocab Tree</span>
+            <span>${(evalResult.ex3a_analysis?.score || 0) + (evalResult.ex3b_analysis?.score || 0)}/40đ</span>
           </div>
-          <div style="color:var(--sp-subtext);">${escapeHtml(evalResult.ex3a_analysis?.critique || '')}</div>
+          <div style="color:var(--sp-subtext);">Nhánh A: ${escapeHtml(evalResult.ex3a_analysis?.critique || '')}<br>Nhánh B: ${escapeHtml(evalResult.ex3b_analysis?.critique || '')}</div>
         </div>
-
-        <div style="background:rgba(255,255,255,0.04); padding:8px 12px; border-radius:6px;">
-          <div style="display:flex; justify-content:space-between; font-weight:700; color:#ff922b; margin-bottom:3px;">
-            <span>Bài 3B: Thử thách Vocab Tree (Nhánh B)</span>
-            <span>${evalResult.ex3b_analysis?.score || 0}/${evalResult.ex3b_analysis?.max_score || 20}đ</span>
-          </div>
-          <div style="color:var(--sp-subtext);">${escapeHtml(evalResult.ex3b_analysis?.critique || '')}</div>
-        </div>
+        ` : ''}
       </div>
 
       ${evalResult.advice ? `
         <div style="font-size:12px; color:#dbe4f8; margin-bottom:14px; font-style:italic;">
-          💡 <strong>Lời khuyên Vocab Tree:</strong> ${escapeHtml(evalResult.advice)}
+          💡 <strong>Mẹo áp dụng thực tiễn:</strong> ${escapeHtml(evalResult.advice)}
         </div>
       ` : ''}
 
@@ -6045,11 +6632,12 @@ function displayAiEvaluationResult(vocabItem, evalResult, data) {
         const isInBulkQueue = vocabReviewQueue && vocabReviewQueue.length > 1;
         const isLastWord = isInBulkQueue && (vocabReviewIndex >= vocabReviewQueue.length - 1);
         const nextWordObj = isInBulkQueue && !isLastWord ? vocabReviewQueue[vocabReviewIndex + 1] : null;
+        const nextTitle = nextWordObj ? (nextWordObj.phrase || nextWordObj.word || '') : '';
 
         if (isInBulkQueue) {
-          const existingResIdx = vocabReviewResults.findIndex(r => r.word.toLowerCase() === vocabItem.word.toLowerCase());
+          const existingResIdx = vocabReviewResults.findIndex(r => r.word.toLowerCase() === displayTitle.toLowerCase());
           const resItem = {
-            word: vocabItem.word,
+            word: displayTitle,
             score: score,
             oldStage: currentStage,
             nextStage: nextStage,
@@ -6063,12 +6651,12 @@ function displayAiEvaluationResult(vocabItem, evalResult, data) {
           }
         }
 
-        let btnText = '✓ Hoàn thành buổi ôn & Lưu kết quả Vocab Tree';
+        let btnText = '✓ Hoàn thành & Lưu kết quả SRS';
         if (isInBulkQueue) {
           if (isLastWord) {
-            btnText = `🎉 Hoàn thành phiên (${vocabReviewQueue.length} từ) & Xem bảng tổng kết ➔`;
+            btnText = `🎉 Hoàn thành phiên (${vocabReviewQueue.length} mục) & Xem tổng kết ➔`;
           } else {
-            btnText = `Tiếp tục sang từ tiếp theo: "${escapeHtml(nextWordObj.word)}" (${vocabReviewIndex + 2}/${vocabReviewQueue.length}) ➔`;
+            btnText = `Tiếp theo: "${escapeHtml(nextTitle.length > 26 ? nextTitle.slice(0, 26) + '...' : nextTitle)}" (${vocabReviewIndex + 2}/${vocabReviewQueue.length}) ➔`;
           }
         }
 
@@ -6104,7 +6692,7 @@ function displayAiEvaluationResult(vocabItem, evalResult, data) {
       }
     } else {
       $('vocabPracticeModal').classList.remove('open');
-      showToast(`🎉 Đã lưu kết quả Vocab Tree cho "${vocabItem.word}" (Cấp ${nextStage}: ${nextTierInfo.name})`);
+      showToast(`🎉 Đã lưu kết quả SRS cho "${displayTitle.slice(0, 30)}" (Cấp ${nextStage}: ${nextTierInfo.name})`);
     }
   };
 }
@@ -6243,23 +6831,27 @@ async function sendDiscordSrsNotification(dueVocabs, forceTest = false) {
   }
 }
 
-// Gửi thông báo tức thời qua Discord khi vừa lưu một từ vựng mới
+// Gửi thông báo tức thời qua Discord khi vừa lưu một từ vựng hoặc Chunk mới
 async function sendDiscordWordSavedNotification(item) {
   const webhook = getDiscordWebhook();
   if (!webhook) return;
+  const isChunk = !!item.isChunk;
+  const titleText = item.phrase || item.word || '';
 
   const payload = {
     username: 'Grammar Lab IELTS',
     avatar_url: 'https://ptduongczr1212.github.io/grammar-lab/icon-192.png',
     embeds: [
       {
-        title: `⭐ Đã thêm từ mới vào Sổ từ vựng: "${item.word}"`,
-        description: `Bạn vừa lưu từ vựng mới vào sổ tay Spaced Repetition (SRS). Hệ thống đã tự động lên lịch nhắc ôn tập!`,
-        color: 1947988, // Spotify Green #1DB954
+        title: isChunk
+          ? `🧩 Đã thêm Chunk mới vào Kho Chunk: "${titleText.slice(0, 120)}"`
+          : `⭐ Đã thêm từ mới vào Sổ từ vựng: "${titleText}"`,
+        description: `Bạn vừa lưu mục mới vào hệ thống Spaced Repetition (SRS). Hệ thống đã tự động lên lịch nhắc ôn tập!`,
+        color: isChunk ? 11032055 : 1947988,
         fields: [
           {
-            name: '📖 Từ & Phiên âm',
-            value: `**${item.word}** ${item.ipa ? `\`${item.ipa}\`` : ''} • *${item.pos}*`,
+            name: isChunk ? '🧩 Cụm Chunk / Câu thực tế' : '📖 Từ & Phiên âm',
+            value: `**${titleText}** ${item.ipa ? `\`${item.ipa}\`` : ''} • *${item.pos || (isChunk ? 'Chunk' : 'Từ vựng')}*`,
             inline: true
           },
           {
@@ -6278,7 +6870,7 @@ async function sendDiscordWordSavedNotification(item) {
             inline: false
           }
         ],
-        footer: { text: 'Grammar Lab IELTS • Spaced Repetition System' },
+        footer: { text: 'Grammar Lab • Spaced Repetition System' },
         timestamp: new Date().toISOString()
       }
     ]
@@ -6287,7 +6879,7 @@ async function sendDiscordWordSavedNotification(item) {
   try {
     await sendDiscordNotification(payload);
   } catch (err) {
-    console.warn('Lỗi gửi Discord khi lưu từ mới:', err);
+    console.warn('Lỗi gửi Discord khi lưu mới:', err);
   }
 }
 
@@ -6424,7 +7016,8 @@ function initDiscordModalEvents() {
       const url = (input ? input.value : '').trim();
       setDiscordWebhook(url);
       if (toggle) setDiscordAutoSendEnabled(toggle.checked);
-      showToast('✓ Đã lưu cài đặt Discord Webhook!');
+      syncSrsToServiceWorker();
+      showToast('✓ Đã lưu cài đặt Discord Webhook & đồng bộ Service Worker!');
       if (modal) modal.classList.remove('open');
     };
   }
@@ -6433,6 +7026,7 @@ function initDiscordModalEvents() {
     clearBtn.onclick = () => {
       setDiscordWebhook('');
       if (input) input.value = '';
+      syncSrsToServiceWorker();
       showToast('Đã xóa cấu hình Discord Webhook.');
     };
   }
@@ -6444,6 +7038,7 @@ function initDiscordModalEvents() {
       try {
         const url = (input ? input.value : '').trim() || getDiscordWebhook();
         setDiscordWebhook(url);
+        syncSrsToServiceWorker();
         await sendDiscordSrsNotification([], true);
         showToast('🎉 Đã bắn thông báo thử đến Discord thành công!');
       } catch (err) {
@@ -6455,7 +7050,86 @@ function initDiscordModalEvents() {
     };
   }
 
+  const syncSwBtn = $('syncSwNowBtn');
+  if (syncSwBtn) {
+    syncSwBtn.onclick = () => {
+      syncSrsToServiceWorker();
+      showToast(`✓ Đã đồng bộ ${currentVocabNotebook.length} từ + ${currentChunkNotebook.length} chunk sang Service Worker!`);
+    };
+  }
+
+  const dlWinBtn = $('downloadWinWatcherBtn');
+  if (dlWinBtn) {
+    dlWinBtn.onclick = () => downloadWindowsSrsReminderScript();
+  }
+
   updateDiscordStatusUi();
+}
+
+function downloadWindowsSrsReminderScript() {
+  const webhook = getDiscordWebhook();
+  if (!webhook) return alert('Vui lòng nhập Discord Webhook URL trước khi tải công cụ.');
+  const items = [
+    ...currentVocabNotebook.map(v => ({ word: v.word, meaning: v.meaning || '', srsStage: v.srsStage || 0, nextReview: v.nextReview || 0, isChunk: false })),
+    ...currentChunkNotebook.map(c => ({ word: c.phrase || c.word || '', meaning: c.meaning || '', srsStage: c.srsStage || 0, nextReview: c.nextReview || 0, isChunk: true }))
+  ];
+  const jsonEscaped = JSON.stringify({ webhook, items }, null, 2).replace(/'/g, "''");
+  const psScript = [
+    '# Grammar Lab IELTS - Windows Background Discord Reminder (Chay ngam ke ca khi tat Chrome)',
+    '# Cach dung: Chuot phai chon "Run with PowerShell" de nhac on tap SRS 24/7.',
+    '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8',
+    "$dataJson = @'",
+    jsonEscaped,
+    "'@",
+    '$config = $dataJson | ConvertFrom-Json',
+    '$sentHashes = @{}',
+    'Write-Host "Grammar Lab Windows Reminder dang chay ngam (kiem tra moi 5 phut). Nhan Ctrl+C de dung." -ForegroundColor Green',
+    '',
+    'while ($true) {',
+    '  try {',
+    '    $nowMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()',
+    '    $due = @($config.items | Where-Object { $_.nextReview -le $nowMs })',
+    '    if ($due.Count -gt 0) {',
+    '      $sig = ($due | ForEach-Object { $_.word } | Sort-Object) -join ","',
+    '      $lastTime = $sentHashes[$sig]',
+    '      if (-not $lastTime -or (($nowMs - $lastTime) -ge 7200000)) {',
+    '        $lines = ($due | Select-Object -First 8 | ForEach-Object -Begin { $i = 0 } -Process {',
+    '          $i++',
+    '          $tag = if ($_.isChunk) { "[Chunk]" } else { "[Tu]" }',
+    '          "**$i. $tag $($_.word)** - Cap $($_.srsStage)"',
+    '        }) -join "`n"',
+    '        $payload = @{',
+    '          username = "Grammar Lab IELTS"',
+    '          embeds = @(@{',
+    '            title = "Grammar Lab Windows Watcher: Co $($due.Count) muc can on tap!"',
+    '            description = "Ban co **$($due.Count)** Tu/Chunk da den han on SRS:`n`n$lines`n`n[Mo Grammar Lab hoc ngay](https://ptduongczr1212.github.io/grammar-lab/#/practice)"',
+    '            color = 1947988',
+    '          })',
+    '        } | ConvertTo-Json -Depth 6 -Compress',
+    '        $bytes = [System.Text.Encoding]::UTF8.GetBytes($payload)',
+    '        Invoke-RestMethod -Uri $config.webhook -Method Post -Body $bytes -ContentType "application/json; charset=utf-8" | Out-Null',
+    '        $sentHashes[$sig] = $nowMs',
+    '        Write-Host "[$(Get-Date -Format \'HH:mm:ss\')] Da gui thong bao $($due.Count) muc den Discord!" -ForegroundColor Cyan',
+    '      }',
+    '    }',
+    '  } catch {',
+    '    Write-Warning "Loi kiem tra: $_"',
+    '  }',
+    '  Start-Sleep -Seconds 300',
+    '}'
+  ].join('\r\n');
+
+  const blob = new Blob([psScript], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'GrammarLab_Discord_Reminder.ps1';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(a.href);
+    a.remove();
+  }, 500);
+  showToast('📥 Đã tải GrammarLab_Discord_Reminder.ps1! Chuột phải chọn "Run with PowerShell" để chạy ngầm 24/7!');
 }
 
 // ----------------------------------------------------
@@ -6486,39 +7160,60 @@ $('notifToggleBtn').onclick = async () => {
 
 function syncSrsToServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
-  const webhook = (localStorage.getItem('gl_discord_webhook') || '').trim();
-  const autoDiscord = localStorage.getItem('gl_discord_auto_notify') !== 'false';
-  const vocabList = Array.isArray(currentVocabNotebook) ? currentVocabNotebook.map(v => ({
-    word: v.word,
-    ipa: v.ipa || '',
-    pos: v.pos || '',
-    meaning: v.meaning || '',
-    srsStage: v.srsStage || 0,
-    nextReview: v.nextReview || 0
-  })) : [];
+  const webhook = getDiscordWebhook().trim();
+  const autoDiscord = isDiscordAutoSendEnabled();
+  const vocabList = [
+    ...(Array.isArray(currentVocabNotebook) ? currentVocabNotebook.map(v => ({
+      word: v.word,
+      ipa: v.ipa || '',
+      pos: v.pos || '',
+      meaning: v.meaning || '',
+      srsStage: v.srsStage || 0,
+      nextReview: v.nextReview || 0
+    })) : []),
+    ...(Array.isArray(currentChunkNotebook) ? currentChunkNotebook.map(c => ({
+      word: c.phrase || c.word || '',
+      ipa: '',
+      pos: 'Chunk',
+      meaning: c.meaning || '',
+      srsStage: c.srsStage || 0,
+      nextReview: c.nextReview || 0
+    })) : [])
+  ];
 
-  if (navigator.serviceWorker.controller) {
-    navigator.serviceWorker.controller.postMessage({
+  const sendToCtrl = (ctrl) => {
+    if (!ctrl) return;
+    ctrl.postMessage({
       type: 'SYNC_SRS_DATA',
       webhook: webhook,
       autoDiscord: autoDiscord,
       vocabList: vocabList
     });
+  };
+
+  if (navigator.serviceWorker.controller) {
+    sendToCtrl(navigator.serviceWorker.controller);
   }
 
-  // Also register background periodic sync if supported by browser
   navigator.serviceWorker.ready.then(reg => {
+    if (reg.active) sendToCtrl(reg.active);
     if ('periodicSync' in reg) {
       reg.periodicSync.register('srs-due-check', {
-        minInterval: 60 * 60 * 1000 // 1 hour
+        minInterval: 60 * 60 * 1000
       }).catch(() => {});
+    }
+    if ('sync' in reg) {
+      reg.sync.register('srs-background-check').catch(() => {});
     }
   }).catch(() => {});
 }
 
 function checkAndSendSrsNotification(forceTest = false) {
   const now = Date.now();
-  const due = currentVocabNotebook.filter(v => (v.nextReview || 0) <= now);
+  const due = [
+    ...currentVocabNotebook.filter(v => (v.nextReview || 0) <= now),
+    ...currentChunkNotebook.filter(c => (c.nextReview || 0) <= now).map(c => ({ ...c, word: c.phrase || c.word }))
+  ];
 
   // Send Discord notification if enabled
   if (isDiscordAutoSendEnabled() && (due.length > 0 || forceTest)) {
@@ -6529,10 +7224,10 @@ function checkAndSendSrsNotification(forceTest = false) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   if (due.length === 0 && !forceTest) return;
 
-  const title = due.length > 0 ? 'Grammar Lab IELTS — Lịch ôn tập từ vựng' : 'Grammar Lab IELTS';
+  const title = due.length > 0 ? 'Grammar Lab — Lịch ôn tập Từ & Chunk' : 'Grammar Lab';
   const body = due.length > 0 
-    ? `Hôm nay bạn có ${due.length} từ vựng cần ôn tập theo phương pháp lặp lại ngắt quãng (SRS)!` 
-    : 'Thông báo đã được bật thành công! App sẽ tự động nhắc nhở khi có từ vựng đến lịch ôn tập.';
+    ? `Hôm nay bạn có ${due.length} Từ vựng & Chunk cần ôn tập theo phương pháp lặp lại ngắt quãng (SRS)!` 
+    : 'Thông báo đã được bật thành công! App sẽ tự động nhắc nhở khi có mục đến lịch ôn tập.';
   const notifOptions = {
     body: body,
     icon: './icon-192.png',
@@ -6661,21 +7356,201 @@ async function lookupViaPublicApis(word, lang) {
   };
 }
 
+async function lookupChunkViaGemini(phrase, lang) {
+  const isEn = lang === 'en';
+  const prompt = `Bạn là Chuyên gia Ngôn ngữ học & Phương pháp Lexical Chunking.
+Hãy dịch nghĩa và phân tích thực chiến cụm từ / câu dài sau (${isEn ? 'Anh → Việt' : 'Việt → Anh'}):
+"${phrase}"
+
+Trả về DUY NHẤT JSON hợp lệ (không bọc markdown):
+{
+  "is_chunk": true,
+  "phrase": "${phrase}",
+  "translation": "Bản dịch tiếng Việt tự nhiên, sát ngữ cảnh thực tế nhất",
+  "pattern": "Khung công thức tái sử dụng (VD: apply for a promotion to the position of + [Chức danh])",
+  "breakdown": "Giải thích ngắn gọn các giới từ/cấu trúc đinh bên trong cụm để dễ nhớ & tự ghép câu",
+  "real_life_contexts": ["Tình huống ứng dụng 1 (VD: Viết CV / Phỏng vấn / Công việc)", "Tình huống ứng dụng 2"],
+  "variations": [
+    { "en": "Biến thể thực tế 1", "vi": "Nghĩa biến thể 1" },
+    { "en": "Biến thể thực tế 2", "vi": "Nghĩa biến thể 2" }
+  ],
+  "key_words": ["từ vựng quan trọng 1", "từ vựng quan trọng 2"]
+}`;
+  return await callGeminiApiWithFallback(prompt, 'Chỉ trả về JSON hợp lệ.');
+}
+
+async function lookupChunkViaPublicApis(phrase, lang) {
+  const isEn = lang === 'en';
+  const sourceLang = isEn ? 'en' : 'vi';
+  const targetLang = isEn ? 'vi' : 'en';
+  let translatedText = '';
+  try {
+    const transRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(phrase)}&langpair=${sourceLang}|${targetLang}`);
+    if (transRes.ok) {
+      const transJson = await transRes.json();
+      translatedText = transJson.responseData?.translatedText || '';
+    }
+  } catch (e) {
+    console.warn('Chunk translate error:', e);
+  }
+  if (!translatedText) {
+    throw new Error('Không thể kết nối máy chủ dịch thuật lúc này.');
+  }
+  return {
+    is_chunk: true,
+    phrase: phrase,
+    translation: translatedText,
+    pattern: phrase,
+    breakdown: 'Cụm từ / câu thực tế được dịch tự động. Lưu vào Kho Chunk để AI tạo bài tập lắp ghép & biến tấu chuyên sâu!',
+    real_life_contexts: ['Giao tiếp & công việc thực tế'],
+    variations: [],
+    key_words: []
+  };
+}
+
+function renderChunkLookupResult(data, rawPhrase, source = 'ai') {
+  const phrase = data.phrase || rawPhrase;
+  const saved = isChunkSaved(phrase);
+  const contexts = Array.isArray(data.real_life_contexts) ? data.real_life_contexts : [];
+  const variations = Array.isArray(data.variations) ? data.variations : [];
+  const keyWords = Array.isArray(data.key_words) ? data.key_words : [];
+
+  let html = `
+    <div style="background:linear-gradient(135deg, rgba(168,85,247,0.14) 0%, #161616 100%); border:1px solid rgba(168,85,247,0.45); border-radius:10px; padding:14px; margin-bottom:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+        <span style="font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:10px; background:rgba(168,85,247,0.25); color:#d8b4fe; text-transform:uppercase;">
+          🧩 Phân tích &amp; Dịch Chunk / Câu Dài
+        </span>
+        <div style="display:flex; gap:6px;">
+          <button class="sp-pill ${saved ? 'green active' : 'green'}" id="saveChunkActionBtn" style="font-size:12px;">
+            ${saved ? '★ Đã lưu Chunk' : '🧩 Lưu vào Phần Chunk'}
+          </button>
+          <button class="sp-pill" id="dictAudioPlayBtn" style="font-size:12px;">🔊 Nghe</button>
+        </div>
+      </div>
+
+      <div style="font-size:17px; font-weight:800; color:#fff; line-height:1.45; margin-bottom:10px;">
+        "${escapeHtml(phrase)}"
+      </div>
+
+      <div style="background:rgba(0,0,0,0.35); border-left:3px solid var(--sp-green); padding:9px 12px; border-radius:0 6px 6px 0; margin-bottom:10px;">
+        <div style="font-size:11px; color:var(--sp-green); font-weight:800; text-transform:uppercase; margin-bottom:2px;">Bản dịch thực tế:</div>
+        <div style="font-size:14.5px; font-weight:700; color:#fff;">${escapeHtml(data.translation || '')}</div>
+      </div>
+
+      ${data.pattern ? `
+        <div style="background:rgba(168,85,247,0.1); border:1px dashed rgba(168,85,247,0.4); border-radius:6px; padding:8px 10px; margin-bottom:8px;">
+          <div style="font-size:11px; color:#d8b4fe; font-weight:800; text-transform:uppercase;">📐 Khung Chunk tái sử dụng:</div>
+          <div style="font-size:13px; color:#fff; font-family:monospace; font-weight:700; margin-top:2px;">${escapeHtml(data.pattern)}</div>
+        </div>
+      ` : ''}
+
+      ${data.breakdown ? `
+        <div style="font-size:12.5px; color:#dbe4f8; line-height:1.5; margin-top:8px;">
+          💡 <strong>Cấu trúc &amp; Giới từ đinh:</strong> ${escapeHtml(data.breakdown)}
+        </div>
+      ` : ''}
+    </div>
+  `;
+
+  if (contexts.length > 0) {
+    html += `
+      <div style="margin-bottom:12px;">
+        <div style="font-size:11.5px; font-weight:800; color:var(--sp-green); text-transform:uppercase; margin-bottom:6px;">🎯 Ứng dụng thực tiễn:</div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          ${contexts.map(ctx => `<span class="sp-pill" style="font-size:11.5px; padding:3px 9px;">${escapeHtml(ctx)}</span>`).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  if (variations.length > 0) {
+    html += `
+      <div style="margin-bottom:12px;">
+        <div style="font-size:11.5px; font-weight:800; color:var(--sp-blue); text-transform:uppercase; margin-bottom:6px;">🔁 Biến thể thực tế tương tự:</div>
+        <div style="display:grid; gap:6px;">
+          ${variations.map(v => `
+            <div style="background:#202020; border-radius:6px; padding:7px 10px; font-size:12.5px;">
+              <strong style="color:#fff;">"${escapeHtml(v.en)}"</strong>
+              <span style="color:var(--sp-subtext); margin-left:6px;">— ${escapeHtml(v.vi)}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  if (keyWords.length > 0) {
+    html += `
+      <div style="margin-bottom:12px;">
+        <div style="font-size:11.5px; font-weight:800; color:var(--sp-orange); text-transform:uppercase; margin-bottom:6px;">🔎 Tra lẻ từng từ khóa trong cụm:</div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          ${keyWords.map(k => `<span class="sp-chip" style="cursor:pointer;" onclick="doLookup('${escapeHtml(k)}')">${escapeHtml(k)}</span>`).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  const sourceLabel = source === 'ai' ? '🤖 Phân tích Chunk AI (Gemini)' : '🌐 Dịch thuật Mở (MyMemory)';
+  html += `
+    <div style="font-size:11.5px; color:var(--sp-muted); margin-top:16px; border-top:1px solid var(--sp-border); padding-top:10px; text-align:center;">
+      Nguồn: ${sourceLabel}
+    </div>
+  `;
+
+  $('dictBody').innerHTML = html;
+  $('dictAudioPlayBtn').onclick = () => playWordAudio(null, phrase, dictLang);
+  $('saveChunkActionBtn').onclick = () => {
+    const isNowSaved = toggleSaveChunk(phrase, data.translation, data.pattern, data.breakdown, contexts);
+    showToast(isNowSaved ? '🧩 Đã lưu câu/cụm từ vào Phần Chunk!' : 'Đã xóa khỏi Phần Chunk.');
+  };
+}
+
 async function doLookup(wordToLookup) {
   const word = (wordToLookup || $('dictSearchInput').value).trim();
   if (!word) return;
+  $('dictSearchInput').value = word;
 
+  const isPhraseOrChunk = word.split(/\s+/).filter(Boolean).length >= 2;
   const bodyEl = $('dictBody');
   bodyEl.innerHTML = `
     <div style="text-align:center; padding:45px 10px; color:var(--sp-subtext);">
       <div class="sp-dot sp-dot-busy" style="width:14px; height:14px; margin-bottom:12px;"></div>
-      <div>Đang tra cứu từ điển "<strong>${escapeHtml(word)}</strong>"...</div>
+      <div>${isPhraseOrChunk ? 'Đang dịch &amp; phân tích Chunk' : 'Đang tra cứu từ điển'} "<strong>${escapeHtml(word)}</strong>"...</div>
     </div>
   `;
   $('dictSuggestions').style.display = 'none';
 
-  // 1. Try Gemini AI Dictionary first if API key is present
   const apiKey = getApiKey();
+
+  if (isPhraseOrChunk) {
+    if (apiKey) {
+      try {
+        const aiChunk = await lookupChunkViaGemini(word, dictLang);
+        if (aiChunk && aiChunk.translation) {
+          renderChunkLookupResult(aiChunk, word, 'ai');
+          return;
+        }
+      } catch (err) {
+        console.warn('Gemini chunk lookup fallback:', err);
+      }
+    }
+    try {
+      const pubChunk = await lookupChunkViaPublicApis(word, dictLang);
+      renderChunkLookupResult(pubChunk, word, 'public');
+    } catch (err) {
+      bodyEl.innerHTML = `
+        <div style="text-align:center; padding:30px 10px; color:var(--sp-orange);">
+          <strong style="font-size:15px;">Chưa thể dịch cụm từ này</strong>
+          <p style="font-size:13px; color:var(--sp-subtext); margin-top:6px;">${escapeHtml(err.message || '')}</p>
+          <button class="sp-btn-secondary" onclick="doLookup('${escapeHtml(word.replace(/'/g, "\\'"))}')">Thử lại</button>
+        </div>
+      `;
+    }
+    return;
+  }
+
+  // Single Word Dictionary Flow
   if (apiKey) {
     try {
       const aiResult = await lookupViaGemini(word, dictLang);
@@ -6688,7 +7563,6 @@ async function doLookup(wordToLookup) {
     }
   }
 
-  // 2. Fallback to Free Dictionary API + MyMemory (No key required, always works)
   try {
     const fallbackResult = await lookupViaPublicApis(word, dictLang);
     renderDictResult(fallbackResult, word, 'public');
@@ -6749,9 +7623,9 @@ function renderDictResult(data, word, source = 'ai') {
   if (Array.isArray(data.collocations) && data.collocations.length > 0) {
     html += `
       <div style="margin-top:14px;">
-        <div style="font-size:11.5px; font-weight:800; color:var(--sp-blue); text-transform:uppercase; margin-bottom:6px;">Collocations IELTS:</div>
+        <div style="font-size:11.5px; font-weight:800; color:var(--sp-blue); text-transform:uppercase; margin-bottom:6px;">Collocations &amp; Chunks:</div>
         <div style="display:flex; flex-wrap:wrap; gap:6px;">
-          ${data.collocations.map(c => `<span class="sp-colloc-tag">${escapeHtml(c)}</span>`).join('')}
+          ${data.collocations.map(c => `<span class="sp-colloc-tag" style="cursor:pointer;" title="Bấm để dịch &amp; lưu vào Phần Chunk" onclick="doLookup('${escapeHtml(c.replace(/'/g, "\\'"))}')">${escapeHtml(c)}</span>`).join('')}
         </div>
       </div>
     `;
@@ -6769,7 +7643,7 @@ function renderDictResult(data, word, source = 'ai') {
     `;
   }
 
-  const sourceLabel = source === 'ai' ? '🤖 Từ điển Học thuật IELTS AI (Gemini)' : '📖 Từ điển Mở Quốc tế (Wiktionary & FreeDict)';
+  const sourceLabel = source === 'ai' ? '🤖 Từ điển Học thuật AI (Gemini)' : '📖 Từ điển Mở Quốc tế (Wiktionary & FreeDict)';
   html += `
     <div style="font-size:11.5px; color:var(--sp-muted); margin-top:20px; border-top:1px solid var(--sp-border); padding-top:10px; text-align:center;">
       Nguồn: ${sourceLabel}
@@ -6798,7 +7672,7 @@ function playSpeech(word, lang) {
 }
 
 // ----------------------------------------------------
-// UNIVERSAL SELECTION LOOKUP
+// UNIVERSAL SELECTION LOOKUP (WORDS & LONG CHUNKS/SENTENCES)
 // ----------------------------------------------------
 let currentSelectedText = '';
 
@@ -6809,7 +7683,6 @@ function setupUniversalSelection() {
     if (!tooltip) return;
     if (e?.target && tooltip.contains(e.target)) return;
 
-    // Fast bail-out when clicking UI controls to prevent layout thrashing
     if (e?.target && e.target.closest('button, select, option, .sp-pill, .sp-chip, .sp-track-item, .sp-drawer-tab, .sp-btn-secondary, a, .sp-btn-sm')) {
       tooltip.style.display = 'none';
       return;
@@ -6846,11 +7719,22 @@ function setupUniversalSelection() {
       }
     }
 
-    if (text && text.length >= 1 && text.length <= 50 && clientRect) {
+    if (text && text.length >= 1 && text.length <= 600 && clientRect) {
       currentSelectedText = text;
-      $('floatingWordPreview').textContent = `"${text.length > 14 ? text.slice(0, 14) + '...' : text}"`;
+      const wordCount = text.split(/\s+/).filter(Boolean).length;
+      const isChunk = wordCount >= 2;
+      const preview = text.length > 24 ? text.slice(0, 24) + '...' : text;
+
+      if (isChunk) {
+        tooltip.style.borderColor = '#a855f7';
+        tooltip.innerHTML = `🧩 Dịch &amp; Lưu Chunk: <span id="floatingWordPreview" style="color:#d8b4fe">"${escapeHtml(preview)}"</span>`;
+      } else {
+        tooltip.style.borderColor = 'var(--sp-green)';
+        tooltip.innerHTML = `📖 Tra từ: <span id="floatingWordPreview" style="color:var(--sp-green)">"${escapeHtml(preview)}"</span>`;
+      }
+
       const topPos = Math.max(10, window.scrollY + clientRect.top);
-      const leftPos = Math.max(10, Math.min(window.innerWidth - 180, window.scrollX + clientRect.left));
+      const leftPos = Math.max(10, Math.min(window.innerWidth - 260, window.scrollX + clientRect.left));
       tooltip.style.top = topPos + 'px';
       tooltip.style.left = leftPos + 'px';
       tooltip.style.display = 'block';
@@ -6882,7 +7766,8 @@ function setupUniversalSelection() {
     tooltip.style.display = 'none';
     if (currentSelectedText) {
       openDrawer('dict');
-      dictLang = /^[a-zA-Z\s'-]+$/.test(currentSelectedText) ? 'en' : 'vi';
+      const hasViDiacritics = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(currentSelectedText);
+      dictLang = hasViDiacritics ? 'vi' : 'en';
       $('dictLangToggle').textContent = dictLang === 'en' ? '🇬🇧 Anh → 🇻🇳 Việt' : '🇻🇳 Việt → 🇬🇧 Anh';
       $('dictSearchInput').value = currentSelectedText;
       doLookup(currentSelectedText);
@@ -6908,15 +7793,18 @@ function closeDrawer() {
 function switchDrawerTab(tab) {
   $('tabDict').classList.toggle('active', tab === 'dict');
   $('tabVocab').classList.toggle('active', tab === 'vocab');
+  if ($('tabChunks')) $('tabChunks').classList.toggle('active', tab === 'chunks');
   $('tabMistakes').classList.toggle('active', tab === 'mistakes');
   $('tabNotes').classList.toggle('active', tab === 'notes');
 
   $('viewDict').style.display = tab === 'dict' ? 'block' : 'none';
   $('viewVocab').style.display = tab === 'vocab' ? 'block' : 'none';
+  if ($('viewChunks')) $('viewChunks').style.display = tab === 'chunks' ? 'block' : 'none';
   $('viewMistakes').style.display = tab === 'mistakes' ? 'block' : 'none';
   $('viewNotes').style.display = tab === 'notes' ? 'block' : 'none';
 
   if (tab === 'vocab') renderVocabNotebook();
+  if (tab === 'chunks') renderChunkNotebook();
   if (tab === 'mistakes') renderMistakesNotebook();
   if (tab === 'notes') renderNotesNotebook();
 }
@@ -7053,6 +7941,8 @@ function initEvents() {
   $('dockDictBtn').onclick = () => openDrawer('dict');
   $('topVocabBtn').onclick = () => openDrawer('vocab');
   $('dockVocabBtn').onclick = () => openDrawer('vocab');
+  if ($('topChunkBtn')) $('topChunkBtn').onclick = () => openDrawer('chunks');
+  if ($('dockChunkBtn')) $('dockChunkBtn').onclick = () => openDrawer('chunks');
   $('topMistakeBtn').onclick = () => openDrawer('mistakes');
   $('dockMistakeBtn').onclick = () => openDrawer('mistakes');
   $('closeDrawerBtn').onclick = closeDrawer;
@@ -7060,6 +7950,7 @@ function initEvents() {
 
   $('tabDict').onclick = () => switchDrawerTab('dict');
   $('tabVocab').onclick = () => switchDrawerTab('vocab');
+  if ($('tabChunks')) $('tabChunks').onclick = () => switchDrawerTab('chunks');
   $('tabMistakes').onclick = () => switchDrawerTab('mistakes');
   $('tabNotes').onclick = () => switchDrawerTab('notes');
 
@@ -7182,13 +8073,88 @@ function initEvents() {
     navigator.clipboard.writeText(text).then(() => alert('Đã sao chép danh sách từ vựng vào Clipboard!'));
   };
 
+  if ($('chunkFilterInput')) {
+    $('chunkFilterInput').addEventListener('input', () => renderChunkNotebook());
+  }
+  if ($('copyChunksBtn')) {
+    $('copyChunksBtn').onclick = () => {
+      if (currentChunkNotebook.length === 0) return alert('Kho Chunk đang trống.');
+      const text = currentChunkNotebook.map(c => `${c.phrase || c.word}: ${c.meaning}${c.pattern ? ` [${c.pattern}]` : ''}`).join('\n');
+      navigator.clipboard.writeText(text).then(() => alert('Đã sao chép danh sách Chunk vào Clipboard!'));
+    };
+  }
+  if ($('chunkNotifConfigBtn')) {
+    $('chunkNotifConfigBtn').onclick = () => $('notifToggleBtn').click();
+  }
+  if ($('toggleQuickAddChunkBtn')) {
+    $('toggleQuickAddChunkBtn').onclick = () => {
+      const box = $('quickAddChunkBox');
+      if (box) box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    };
+  }
+  if ($('cancelQuickChunkBtn')) {
+    $('cancelQuickChunkBtn').onclick = () => {
+      if ($('quickAddChunkBox')) $('quickAddChunkBox').style.display = 'none';
+    };
+  }
+  if ($('saveQuickChunkBtn')) {
+    $('saveQuickChunkBtn').onclick = async () => {
+      const phrase = ($('quickChunkPhraseInput')?.value || '').trim();
+      let meaning = ($('quickChunkMeaningInput')?.value || '').trim();
+      if (!phrase) return alert('Vui lòng nhập cụm từ / câu dài cần lưu!');
+      const btn = $('saveQuickChunkBtn');
+      const orig = btn.textContent;
+      let pattern = '';
+      let breakdown = '';
+      let contexts = [];
+      if (!meaning) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Đang dịch...';
+        try {
+          if (getApiKey()) {
+            const aiData = await lookupChunkViaGemini(phrase, 'en');
+            meaning = aiData.translation || '';
+            pattern = aiData.pattern || '';
+            breakdown = aiData.breakdown || '';
+            contexts = aiData.real_life_contexts || [];
+          } else {
+            const pubData = await lookupChunkViaPublicApis(phrase, 'en');
+            meaning = pubData.translation || '';
+          }
+        } catch (err) {
+          console.warn('Quick chunk translate fallback:', err);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = orig;
+        }
+      }
+      if (!isChunkSaved(phrase)) {
+        toggleSaveChunk(phrase, meaning || 'Cụm từ thực tế đã lưu', pattern, breakdown, contexts);
+        showToast(`🧩 Đã lưu "${phrase.slice(0, 35)}" vào Kho Chunk!`);
+      } else {
+        showToast('Chunk này đã có trong Kho Chunk.');
+      }
+      if ($('quickChunkPhraseInput')) $('quickChunkPhraseInput').value = '';
+      if ($('quickChunkMeaningInput')) $('quickChunkMeaningInput').value = '';
+      if ($('quickAddChunkBox')) $('quickAddChunkBox').style.display = 'none';
+    };
+  }
+
   const startDueReviewBtn = $('startDueVocabReviewBtn');
   if (startDueReviewBtn) {
-    startDueReviewBtn.onclick = () => startBulkVocabReview('due');
+    startDueReviewBtn.onclick = () => startBulkVocabReview('due', 'vocab');
   }
   const startAllReviewBtn = $('startAllVocabReviewBtn');
   if (startAllReviewBtn) {
-    startAllReviewBtn.onclick = () => startBulkVocabReview('all');
+    startAllReviewBtn.onclick = () => startBulkVocabReview('all', 'vocab');
+  }
+  const startDueChunkBtn = $('startDueChunkReviewBtn');
+  if (startDueChunkBtn) {
+    startDueChunkBtn.onclick = () => startBulkVocabReview('due', 'chunk');
+  }
+  const startAllChunkBtn = $('startAllChunkReviewBtn');
+  if (startAllChunkBtn) {
+    startAllChunkBtn.onclick = () => startBulkVocabReview('all', 'chunk');
   }
 
   // Vocabulary & Collocation Hints Interactive Buttons
@@ -7340,6 +8306,18 @@ window.addEventListener('DOMContentLoaded', () => {
   // Check SRS notification on boot and periodically every 5 minutes
   setTimeout(() => checkAndSendSrsNotification(false), 2000);
   setInterval(() => checkAndSendSrsNotification(false), 5 * 60 * 1000);
+
+  // Sync latest SRS data to Service Worker whenever tab is hidden or closing
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && typeof syncSrsToServiceWorker === 'function') {
+      syncSrsToServiceWorker();
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    if (typeof syncSrsToServiceWorker === 'function') {
+      syncSrsToServiceWorker();
+    }
+  });
 
   // Progressive Web App (PWA) Registration & Install Prompt
   let deferredPrompt = null;
