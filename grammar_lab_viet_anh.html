@@ -1300,7 +1300,7 @@
         </button>
       </div>
       <div style="font-size:11px; color:var(--sp-subtext); margin-top:6px;">
-        Nhập từ bạn đã biết ➔ hệ thống tự thêm 6–8 cụm thông dụng hay dùng thực tế và gom thành bộ ôn tập theo từ!
+        Nhập từ bạn đã biết ➔ hệ thống tự thêm 6–8 cụm đa dạng 2–5+ từ hay dùng thực tế và gom thành bộ ôn tập theo từ!
       </div>
     </div>
 
@@ -5479,20 +5479,26 @@ async function generateWordChunksFromAi(word, existingPhrases = []) {
     ? `\n⚠️ KHÔNG lặp lại các cụm đã có: ${existingPhrases.join(', ')}`
     : '';
   const prompt = `Bạn là Huấn luyện viên Lexical Approach & Giao tiếp Tiếng Anh Thực Chiến.
-Người học đã biết từ vựng "${word}" và muốn HỌC CHUNK THEO TỪ (học các cụm từ thông dụng hay dùng ngoài đời, công việc, email, giao tiếp có chứa từ "${word}" hoặc biến thể tự nhiên của nó).
+Người học đã biết từ vựng "${word}" và muốn HỌC CHUNK THEO TỪ (nạp các cụm từ & mẫu diễn đạt THỰC TIỄN nhất ngoài đời, công việc, phỏng vấn, email, giao tiếp có chứa "${word}" hoặc họ từ tự nhiên của nó).
 ${avoidStr}
 
-Hãy chọn ra ĐÚNG 7 CHUNK THÔNG DỤNG NHẤT (nằm trong khoảng 6 đến 8 chunk) xoay quanh từ "${word}":
-- Đa dạng kiểu ghép: Động từ + từ này, Tính từ + từ này, Giới từ đi kèm, Cụm thành ngữ/mẫu câu thực chiến công sở & đời sống.
-- Không chọn cụm hàn lâm sáo rỗng, ưu tiên cụm người bản xứ nói/viết hàng ngày.
+⚠️ YÊU CẦU BẮT BUỘC VỀ ĐỘ ĐA DẠNG & ĐỘ DÀI CHUNK (TUYỆT ĐỐI KHÔNG CHỈ RA CÁC CỤM 2 TỪ NGẮN!):
+Hãy tạo ĐÚNG 7 đến 8 CHUNK ĐA DẠNG ĐỘ DÀI, ĐỀU RẤT HAY ĐƯỢC ÁP DỤNG TRONG THỰC TIỄN:
+1. **2 chunk gọn (2–3 từ)**: Collocation hoặc Phrasal Verb cửa miệng (VD: "get promoted to", "earn a promotion").
+2. **3 chunk vừa (3–4 từ)**: Cụm động từ + giới từ hoặc cụm danh từ thực tế (VD: "apply for a promotion", "miss out on promotion", "a well-deserved promotion").
+3. **2–3 chunk dài mở rộng (4–6 từ / khung cụm giao tiếp trọn vẹn)**: Các chuỗi từ hay nói/viết nguyên khối ngoài đời (VD: "apply for a promotion to the position of...", "take on more responsibility after a promotion", "a stepping stone to a promotion").
+
+Nguyên tắc chọn:
+- Phải đa dạng cấu trúc (cụm động từ, cụm danh-tính, cụm giới từ, khung mẫu câu nói/email), KHÔNG lặp lại cùng một khung.
+- Ưu tiên tuyệt đối những cụm **thực tế hay dùng nhất** trong công việc, đời sống, nói chuyện tự nhiên (tránh cụm sáo rỗng ít dùng).
 
 Với mỗi chunk, trả về:
-- "phrase": Cụm chunk tự nhiên (2-7 từ, VD: "apply for a promotion to...")
-- "pattern": Khung công thức thay thế [slot] (VD: "apply for a promotion to + [chức vụ]")
+- "phrase": Cụm chunk tự nhiên (rải đều 2-3 từ, 3-4 từ và 4-6 từ)
+- "pattern": Khung công thức thay thế [slot] nếu có (VD: "apply for a promotion to the position of + [Chức danh]")
 - "meaning": Nghĩa tiếng Việt ngắn gọn, sát thực tế
 - "breakdown": Mẹo nhớ giới từ / kết hợp từ (1 câu ngắn)
 - "example": 1 câu ví dụ thực tế ngắn gọn, tự nhiên chứa chunk đó
-- "context": Bối cảnh dùng (VD: "Công việc / Giao tiếp / Email")
+- "context": Bối cảnh dùng (VD: "Công việc / Giao tiếp / Email / Phỏng vấn")
 
 Trả về DUY NHẤT JSON hợp lệ (không bọc markdown):
 {
@@ -5514,12 +5520,13 @@ Trả về DUY NHẤT JSON hợp lệ (không bọc markdown):
 function buildOfflineWordChunks(word) {
   const w = word.trim();
   return [
-    { phrase: `apply ${w} in practice`, pattern: `apply ${w} in practice`, meaning: `áp dụng ${w} vào thực tế`, breakdown: 'Đi với giới từ in', example: `We should apply ${w} in practice every day.`, context: 'Công việc' },
-    { phrase: `focus on ${w}`, pattern: `focus on + ${w}`, meaning: `tập trung vào ${w}`, breakdown: 'focus + ON', example: `Our team needs to focus on ${w} this week.`, context: 'Họp nhóm' },
-    { phrase: `make the most of ${w}`, pattern: `make the most of + ${w}`, meaning: `tận dụng tối đa ${w}`, breakdown: 'Cụm cố định make the most of', example: `She tried to make the most of ${w}.`, context: 'Đời sống' },
-    { phrase: `deal with ${w} effectively`, pattern: `deal with + ${w} + effectively`, meaning: `xử lý / giải quyết ${w} hiệu quả`, breakdown: 'deal + WITH', example: `Managers must deal with ${w} effectively.`, context: 'Công sở' },
-    { phrase: `a key aspect of ${w}`, pattern: `a key aspect of + ${w}`, meaning: `một khía cạnh then chốt của ${w}`, breakdown: 'aspect + OF', example: `Communication is a key aspect of ${w}.`, context: 'Thảo luận' },
-    { phrase: `have a huge impact on ${w}`, pattern: `have a huge impact on + ${w}`, meaning: `có tác động lớn tới ${w}`, breakdown: 'impact + ON', example: `This decision will have a huge impact on ${w}.`, context: 'Báo cáo' }
+    { phrase: `focus closely on ${w}`, pattern: `focus closely on + ${w}`, meaning: `tập trung sát sao vào ${w}`, breakdown: 'focus + closely + ON', example: `Our team needs to focus closely on ${w} this quarter.`, context: 'Họp nhóm (3 từ)' },
+    { phrase: `make the most of ${w}`, pattern: `make the most of + ${w}`, meaning: `tận dụng tối đa ${w}`, breakdown: 'Cụm cố định make the most of', example: `She tried to make the most of ${w} at her new company.`, context: 'Đời sống (4 từ)' },
+    { phrase: `deal effectively with ${w}`, pattern: `deal effectively with + ${w}`, meaning: `xử lý / đối phó hiệu quả với ${w}`, breakdown: 'deal + WITH', example: `Good leaders know how to deal effectively with ${w}.`, context: 'Công sở (3-4 từ)' },
+    { phrase: `play a crucial role in ${w}`, pattern: `play a crucial role in + ${w}`, meaning: `đóng vai trò then chốt trong ${w}`, breakdown: 'role + IN', example: `Clear communication plays a crucial role in ${w}.`, context: 'Thảo luận (5 từ)' },
+    { phrase: `have a direct impact on ${w}`, pattern: `have a direct impact on + ${w}`, meaning: `có tác động trực tiếp đến ${w}`, breakdown: 'impact + ON', example: `Your daily habits have a direct impact on ${w}.`, context: 'Báo cáo (5 từ)' },
+    { phrase: `take full advantage of ${w} in practice`, pattern: `take full advantage of + [sth] + in practice`, meaning: `tận dụng triệt để ${w} trong thực tế`, breakdown: 'take full advantage OF + ... + in practice', example: `We should take full advantage of ${w} in practice.`, context: 'Ứng dụng (6+ từ)' },
+    { phrase: `see ${w} as a stepping stone`, pattern: `see [sth] as a stepping stone`, meaning: `xem ${w} như một bước đệm`, breakdown: 'see A as B', example: `He sees ${w} as a stepping stone to a better career.`, context: 'Phỏng vấn (5-6 từ)' }
   ];
 }
 
@@ -6670,7 +6677,10 @@ function buildOfflinePracticeData(vocabItem) {
       adverb: { word: target, vi: 'trạng từ' }
     },
     practical_chunks: [
-      { chunk: target, pattern: `[Subject] + ... + ${target}`, vi: vocabItem.meaning || '', real_context: 'Giao tiếp & công việc thực tế', example: `We should pay attention to ${target} in daily work.` }
+      { chunk: `make use of ${target}`, pattern: `make use of + ${target}`, vi: `tận dụng ${vocabItem.meaning || target}`, real_context: 'Trong công việc & giao tiếp hàng ngày (3-4 từ)', example: `We should make use of ${target} whenever possible.` },
+      { chunk: `focus on ${target} right now`, pattern: `focus on + ${target} + right now`, vi: `tập trung vào ${target} ngay lúc này`, real_context: 'Trao đổi tiến độ công việc / họp nhóm (4-5 từ)', example: `Let's focus on ${target} right now before moving on.` },
+      { chunk: `take ${target} into account when`, pattern: `take + ${target} + into account when + [clause]`, vi: `cân nhắc ${target} khi làm gì`, real_context: 'Đưa ra quyết định / thảo luận giải pháp (5+ từ)', example: `You need to take ${target} into account when planning your week.` },
+      { chunk: `effective ${target}`, pattern: `effective + ${target}`, vi: `${vocabItem.meaning || target} hiệu quả`, real_context: 'Mô tả ngắn gọn, súc tích (2 từ)', example: `Effective ${target} helps save a lot of time.` }
     ],
     ex1a_chunk_fill: {
       context_label: 'Tình huống giao tiếp thực tế',
@@ -6785,8 +6795,8 @@ Người học đang ôn từ: "${displayTitle}" (Nghĩa: ${vocabItem.meaning}).
 
 Hãy tạo JSON bài học gồm:
 1. vocab_tree: root, verb, noun, adjective, adverb (đầy đủ 4 nhánh + nghĩa tiếng Việt).
-2. practical_chunks: 3-4 Lexical Chunks thực chiến (các cụm dài tự nhiên hay gặp nhất ngoài đời/công việc chứa từ hoặc họ từ này), mỗi chunk gồm: chunk, pattern (khung thay thế), vi, real_context (khi nào dùng), example.
-3. ex1a_chunk_fill: 1 câu ngữ cảnh giao tiếp / công việc thực tế có [____] khuyết ngay vị trí của 1 Chunk thực chiến (kèm hint_vi để người học điền đúng chunk và giới từ đi kèm).
+2. practical_chunks: đúng 4 Lexical Chunks thực chiến ĐA DẠNG ĐỘ DÀI (KHÔNG chỉ sinh cụm ngắn 2 từ! Phải kết hợp: 1 chunk ngắn 2-3 từ + 2 chunk vừa 3-4 từ + 1 chunk dài 4-6 từ hay nói trong đời sống/công việc chứa từ hoặc họ từ này), mỗi chunk gồm: chunk, pattern (khung thay thế), vi, real_context (khi nào dùng), example.
+3. ex1a_chunk_fill: 1 câu ngữ cảnh giao tiếp / công việc thực tế có [____] khuyết ngay vị trí của 1 Chunk thực chiến 3-5 từ (kèm hint_vi để người học điền đúng chunk và giới từ đi kèm).
 4. ex1b_practical_use: Đưa ra 1 Chunk tiêu biểu vừa học + gợi ý tình huống thực tế (công việc, cuộc sống, trò chuyện...) để người học tự viết 1 câu ứng dụng thực tiễn của riêng mình.
 5. ex2_meaning: Nghĩa tiếng Việt sát thực tế nhất của từ "${displayTitle}".
 6. ex3a_tree_drill & ex3b_tree_drill: 2 câu ngữ cảnh thực tế đời sống/công việc có [____ (từ gốc)] kiểm tra 2 nhánh Vocab Tree khác nhau (1 nhánh Noun/Verb, 1 nhánh Adj/Adv).
