@@ -1277,8 +1277,8 @@
   <!-- View 2B: Saved Chunks Notebook with Spaced Repetition (SRS) -->
   <div id="viewChunks" class="sp-drawer-body" style="display:none;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:6px; flex-wrap:wrap;">
-      <button class="sp-btn-secondary" id="toggleQuickAddChunkBtn" type="button" style="padding:4px 10px; font-size:11.5px; border-color:rgba(168,85,247,0.45); color:#d8b4fe;">
-        ➕ Thêm Chunk nhanh
+      <button class="sp-btn-secondary" id="toggleQuickAddChunkBtn" type="button" style="padding:4px 10px; font-size:11.5px;">
+        ✍️ Hoặc lưu 1 câu thủ công
       </button>
       <div style="display:flex; align-items:center; gap:6px;">
         <button class="sp-btn-secondary" id="chunkNotifConfigBtn" type="button" style="padding:4px 10px; font-size:11.5px;">
@@ -1288,9 +1288,25 @@
       </div>
     </div>
 
-    <!-- Quick Add Chunk Box -->
-    <div id="quickAddChunkBox" style="display:none; background:#141414; border:1px solid rgba(168,85,247,0.35); border-radius:10px; padding:12px; margin-bottom:12px;">
-      <div style="font-size:12px; font-weight:800; color:#d8b4fe; margin-bottom:6px;">Lưu cụm từ / câu dài thực tế vào Kho Chunk:</div>
+    <!-- Primary Feature: Word -> Auto 6-8 Practical Chunks Generator -->
+    <div id="wordToChunksBox" style="background:linear-gradient(135deg, rgba(168, 85, 247, 0.16) 0%, #141414 100%); border:1px solid rgba(168, 85, 247, 0.45); border-radius:10px; padding:12px 14px; margin-bottom:12px;">
+      <div style="font-size:12.5px; font-weight:800; color:#d8b4fe; margin-bottom:6px; display:flex; align-items:center; gap:6px;">
+        <span>⚡</span> <span>Học Chunk theo Từ (Tự sinh 6–8 Chunk thông dụng)</span>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <input type="text" id="wordForChunksInput" style="flex:1; min-width:160px; padding:8px 10px; border-radius:6px; border:1px solid var(--sp-border); background:#0c0c0c; color:#fff; font-size:13px; outline:none;" placeholder="Nhập từ vựng (VD: promotion, apply, effort, deal)..." autocomplete="off">
+        <button class="sp-pill green" id="genWordChunksBtn" type="button" style="padding:7px 14px; font-size:12px; font-weight:800; background:#a855f7; color:#fff; border:none; cursor:pointer; white-space:nowrap;">
+          ⚡ Thêm 6–8 Chunk
+        </button>
+      </div>
+      <div style="font-size:11px; color:var(--sp-subtext); margin-top:6px;">
+        Nhập từ bạn đã biết ➔ hệ thống tự thêm 6–8 cụm thông dụng hay dùng thực tế và gom thành bộ ôn tập theo từ!
+      </div>
+    </div>
+
+    <!-- Secondary Collapsible: Manual Quick Add 1 Chunk Box -->
+    <div id="quickAddChunkBox" style="display:none; background:#141414; border:1px solid rgba(255,255,255,0.12); border-radius:10px; padding:12px; margin-bottom:12px;">
+      <div style="font-size:12px; font-weight:800; color:#fff; margin-bottom:6px;">Lưu thủ công 1 cụm từ / câu dài:</div>
       <input type="text" id="quickChunkPhraseInput" style="width:100%; padding:8px 10px; border-radius:6px; border:1px solid var(--sp-border); background:#0c0c0c; color:#fff; font-size:13px; margin-bottom:8px; outline:none;" placeholder="VD: applied for a promotion to the position of CEO">
       <input type="text" id="quickChunkMeaningInput" style="width:100%; padding:8px 10px; border-radius:6px; border:1px solid var(--sp-border); background:#0c0c0c; color:#fff; font-size:13px; margin-bottom:8px; outline:none;" placeholder="Nghĩa tiếng Việt (để trống nếu muốn tự động dịch)...">
       <div style="display:flex; justify-content:flex-end; gap:6px;">
@@ -5407,7 +5423,7 @@ function isChunkSaved(phrase) {
   return currentChunkNotebook.some(c => (c.phrase || c.word || '').trim().toLowerCase() === norm);
 }
 
-function toggleSaveChunk(phrase, meaning = '', pattern = '', breakdown = '', realContexts = []) {
+function toggleSaveChunk(phrase, meaning = '', pattern = '', breakdown = '', realContexts = [], sourceWord = '', example = '') {
   const cleanPhrase = (phrase || '').trim();
   if (!cleanPhrase) return false;
   const norm = cleanPhrase.toLowerCase();
@@ -5421,9 +5437,11 @@ function toggleSaveChunk(phrase, meaning = '', pattern = '', breakdown = '', rea
       isChunk: true,
       word: cleanPhrase, // kept for unified display compatibility
       phrase: cleanPhrase,
+      sourceWord: (sourceWord || '').trim().toLowerCase(),
       pattern: pattern || '',
       meaning: (meaning || '').trim() || 'Cụm từ thực tế đã lưu',
       breakdown: breakdown || '',
+      example: example || '',
       realContexts: Array.isArray(realContexts) ? realContexts : [],
       pos: 'Chunk thực chiến',
       ipa: '',
@@ -5454,6 +5472,159 @@ function toggleSaveChunk(phrase, meaning = '', pattern = '', breakdown = '', rea
     sendDiscordWordSavedNotification({ ...justSaved, pos: 'Chunk thực chiến' }).catch(() => {});
   }
   return !!justSaved;
+}
+
+async function generateWordChunksFromAi(word, existingPhrases = []) {
+  const avoidStr = existingPhrases.length > 0
+    ? `\n⚠️ KHÔNG lặp lại các cụm đã có: ${existingPhrases.join(', ')}`
+    : '';
+  const prompt = `Bạn là Huấn luyện viên Lexical Approach & Giao tiếp Tiếng Anh Thực Chiến.
+Người học đã biết từ vựng "${word}" và muốn HỌC CHUNK THEO TỪ (học các cụm từ thông dụng hay dùng ngoài đời, công việc, email, giao tiếp có chứa từ "${word}" hoặc biến thể tự nhiên của nó).
+${avoidStr}
+
+Hãy chọn ra ĐÚNG 7 CHUNK THÔNG DỤNG NHẤT (nằm trong khoảng 6 đến 8 chunk) xoay quanh từ "${word}":
+- Đa dạng kiểu ghép: Động từ + từ này, Tính từ + từ này, Giới từ đi kèm, Cụm thành ngữ/mẫu câu thực chiến công sở & đời sống.
+- Không chọn cụm hàn lâm sáo rỗng, ưu tiên cụm người bản xứ nói/viết hàng ngày.
+
+Với mỗi chunk, trả về:
+- "phrase": Cụm chunk tự nhiên (2-7 từ, VD: "apply for a promotion to...")
+- "pattern": Khung công thức thay thế [slot] (VD: "apply for a promotion to + [chức vụ]")
+- "meaning": Nghĩa tiếng Việt ngắn gọn, sát thực tế
+- "breakdown": Mẹo nhớ giới từ / kết hợp từ (1 câu ngắn)
+- "example": 1 câu ví dụ thực tế ngắn gọn, tự nhiên chứa chunk đó
+- "context": Bối cảnh dùng (VD: "Công việc / Giao tiếp / Email")
+
+Trả về DUY NHẤT JSON hợp lệ (không bọc markdown):
+{
+  "source_word": "${word}",
+  "chunks": [
+    {
+      "phrase": "...",
+      "pattern": "...",
+      "meaning": "...",
+      "breakdown": "...",
+      "example": "...",
+      "context": "..."
+    }
+  ]
+}`;
+  return await callGeminiApiWithFallback(prompt, 'Chỉ trả về JSON hợp lệ.');
+}
+
+function buildOfflineWordChunks(word) {
+  const w = word.trim();
+  return [
+    { phrase: `apply ${w} in practice`, pattern: `apply ${w} in practice`, meaning: `áp dụng ${w} vào thực tế`, breakdown: 'Đi với giới từ in', example: `We should apply ${w} in practice every day.`, context: 'Công việc' },
+    { phrase: `focus on ${w}`, pattern: `focus on + ${w}`, meaning: `tập trung vào ${w}`, breakdown: 'focus + ON', example: `Our team needs to focus on ${w} this week.`, context: 'Họp nhóm' },
+    { phrase: `make the most of ${w}`, pattern: `make the most of + ${w}`, meaning: `tận dụng tối đa ${w}`, breakdown: 'Cụm cố định make the most of', example: `She tried to make the most of ${w}.`, context: 'Đời sống' },
+    { phrase: `deal with ${w} effectively`, pattern: `deal with + ${w} + effectively`, meaning: `xử lý / giải quyết ${w} hiệu quả`, breakdown: 'deal + WITH', example: `Managers must deal with ${w} effectively.`, context: 'Công sở' },
+    { phrase: `a key aspect of ${w}`, pattern: `a key aspect of + ${w}`, meaning: `một khía cạnh then chốt của ${w}`, breakdown: 'aspect + OF', example: `Communication is a key aspect of ${w}.`, context: 'Thảo luận' },
+    { phrase: `have a huge impact on ${w}`, pattern: `have a huge impact on + ${w}`, meaning: `có tác động lớn tới ${w}`, breakdown: 'impact + ON', example: `This decision will have a huge impact on ${w}.`, context: 'Báo cáo' }
+  ];
+}
+
+async function addAndGenerateChunksForWord(rawWord, btnEl = null) {
+  const cleanWord = (rawWord || '').trim();
+  if (!cleanWord) return 0;
+  const origBtnHtml = btnEl ? btnEl.innerHTML : '';
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.innerHTML = '⏳ Đang sinh 6–8 Chunk...';
+  }
+
+  const existingForWord = currentChunkNotebook
+    .filter(c => (c.sourceWord || '').toLowerCase() === cleanWord.toLowerCase())
+    .map(c => c.phrase || c.word);
+
+  let generatedList = [];
+  let usedAi = false;
+  try {
+    if (getApiKey()) {
+      const res = await generateWordChunksFromAi(cleanWord, existingForWord);
+      if (res && Array.isArray(res.chunks) && res.chunks.length > 0) {
+        generatedList = res.chunks.slice(0, 8);
+        usedAi = true;
+      }
+    }
+  } catch (err) {
+    console.warn('AI word chunks fallback:', err);
+  }
+
+  if (generatedList.length === 0) {
+    generatedList = buildOfflineWordChunks(cleanWord);
+  }
+
+  const now = Date.now();
+  const addedChunks = [];
+  generatedList.forEach(c => {
+    const phrase = (c.phrase || '').trim();
+    if (!phrase) return;
+    const norm = phrase.toLowerCase();
+    if (currentChunkNotebook.some(existing => (existing.phrase || existing.word || '').trim().toLowerCase() === norm)) {
+      return;
+    }
+    const obj = {
+      isChunk: true,
+      word: phrase,
+      phrase: phrase,
+      sourceWord: cleanWord.toLowerCase(),
+      pattern: c.pattern || phrase,
+      meaning: c.meaning || 'Cụm từ thực tế',
+      breakdown: c.breakdown || '',
+      example: c.example || '',
+      realContexts: c.context ? [c.context] : ['Thực tế'],
+      pos: 'Chunk theo từ',
+      ipa: '',
+      savedAt: now,
+      srsStage: 0,
+      masteryScore: 0,
+      nextReview: now + 4 * 60 * 60 * 1000,
+      lastReviewed: null,
+      reviewCount: 0,
+      lastFeedback: '',
+      lastAdvice: ''
+    };
+    currentChunkNotebook.unshift(obj);
+    addedChunks.push(obj);
+  });
+
+  if (addedChunks.length > 0) {
+    saveState();
+    updateVocabCountUi();
+    renderChunkNotebook();
+    if ($('homeView') && $('homeView').style.display !== 'none') {
+      renderHomePage();
+    }
+    if (isDiscordAutoSendEnabled() && typeof sendDiscordNotification === 'function') {
+      const lines = addedChunks.map((c, i) => `**${i + 1}. ${c.phrase}** — ${c.meaning}`).join('\n');
+      sendDiscordNotification({
+        username: 'Grammar Lab IELTS',
+        avatar_url: 'https://ptduongczr1212.github.io/grammar-lab/icon-192.png',
+        embeds: [{
+          title: `🧩 Đã nạp ${addedChunks.length} Chunk thông dụng theo từ "${cleanWord}"!`,
+          description: `Hệ thống đã thêm bộ Chunk thực chiến mới cho từ **${cleanWord}** vào Kho Chunk (ôn SRS sau 4 giờ):`,
+          color: 11032055,
+          fields: [
+            { name: `📚 Bộ ${addedChunks.length} Chunk mới`, value: lines.slice(0, 1000), inline: false },
+            { name: '🔗 Vào ôn ngay', value: '[Mở Grammar Lab](https://ptduongczr1212.github.io/grammar-lab/#/practice)', inline: false }
+          ],
+          footer: { text: 'Grammar Lab • Word-to-Chunk Engine' },
+          timestamp: new Date().toISOString()
+        }]
+      }).catch(() => {});
+    }
+    showToast(`🧩 Đã tự thêm ${addedChunks.length} Chunk cho từ "${cleanWord}"${usedAi ? ' (AI)' : ''}!`);
+    openDrawer('chunks');
+  } else {
+    showToast(`Các chunk gợi ý cho "${cleanWord}" đã có sẵn trong Kho Chunk.`);
+    openDrawer('chunks');
+  }
+
+  if (btnEl) {
+    btnEl.disabled = false;
+    btnEl.innerHTML = origBtnHtml;
+  }
+  return addedChunks.length;
 }
 
 function toggleSaveWord(word, ipa, groupedMeanings, audioUrl) {
@@ -5783,7 +5954,8 @@ function renderChunkNotebook() {
     list = list.filter(c =>
       (c.phrase || c.word || '').toLowerCase().includes(query) ||
       (c.meaning || '').toLowerCase().includes(query) ||
-      (c.pattern || '').toLowerCase().includes(query)
+      (c.pattern || '').toLowerCase().includes(query) ||
+      (c.sourceWord || '').toLowerCase().includes(query)
     );
   }
 
@@ -5792,13 +5964,91 @@ function renderChunkNotebook() {
       <div style="text-align:center; padding:40px 10px; color:var(--sp-subtext);">
         <div style="font-size:36px; margin-bottom:8px;">🧩</div>
         <strong style="color:#fff; font-size:15px;">Chưa có cụm Chunk nào trong danh mục này</strong>
-        <p style="font-size:13px; margin-top:6px; line-height:1.5;">Hãy <strong>bôi đen bất kỳ cụm từ hoặc câu dài</strong> nào trên màn hình (VD: <em>"applied for a promotion to the position of CEO"</em>) rồi chọn <strong>🧩 Dịch &amp; Lưu Chunk</strong>!</p>
+        <p style="font-size:13px; margin-top:6px; line-height:1.5;">Nhập 1 từ vựng vào ô <strong>⚡ Học Chunk theo Từ</strong> ở trên để tự sinh 6–8 chunk thông dụng, hoặc <strong>bôi đen 1 câu dài</strong> bất kỳ để lưu vào đây!</p>
       </div>
     `;
     return;
   }
 
-  container.innerHTML = list.map((item, idx) => {
+  // Group chunks by sourceWord (preserve order of appearance)
+  const wordGroupsMap = new Map();
+  const standaloneChunks = [];
+
+  list.forEach(item => {
+    const sw = (item.sourceWord || '').trim().toLowerCase();
+    if (sw) {
+      if (!wordGroupsMap.has(sw)) wordGroupsMap.set(sw, []);
+      wordGroupsMap.get(sw).push(item);
+    } else {
+      standaloneChunks.push(item);
+    }
+  });
+
+  let html = '';
+
+  // 1. Render Word-Chunk Groups ("Học Chunk theo Từ")
+  wordGroupsMap.forEach((groupItems, sw) => {
+    const minStage = Math.min(...groupItems.map(c => Math.min(5, Math.max(0, parseInt(c.srsStage ?? 0, 10) || 0))));
+    const dueInGroup = groupItems.filter(c => (c.nextReview || 0) <= now).length;
+    const tier = getSrsTier(minStage);
+
+    html += `
+      <div class="sp-vocab-item sp-word-chunk-group" style="border:1px solid rgba(168, 85, 247, 0.4); border-left:4px solid #a855f7; background:linear-gradient(135deg, rgba(168,85,247,0.08) 0%, #1d1d1d 100%);" data-word-group="${escapeHtml(sw)}">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+          <div>
+            <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+              <span style="font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:6px; background:rgba(168,85,247,0.25); color:#d8b4fe; text-transform:uppercase;">🏷️ THEO TỪ</span>
+              <span style="font-size:17px; font-weight:900; color:#fff;">${escapeHtml(sw)}</span>
+              <span style="font-size:11px; color:var(--sp-subtext); font-weight:700;">(${groupItems.length} chunks)</span>
+              <span class="sp-srs-badge srs-tier-${minStage}">${tier.icon} Cấp ${minStage}</span>
+              ${dueInGroup > 0 ? `<span class="sp-srs-badge srs-due-badge">🔔 ${dueInGroup} cần ôn</span>` : ''}
+            </div>
+          </div>
+          <div style="display:flex; gap:5px; align-items:center;">
+            <button type="button" class="sp-close-btn word-group-audio-btn" title="Nghe từ" style="font-size:14px;">🔊</button>
+            <button type="button" class="sp-close-btn word-group-del-btn" title="Xóa cả bộ chunk của từ này" style="font-size:18px; color:var(--sp-subtext);">&times;</button>
+          </div>
+        </div>
+
+        <!-- Compact list of 6-8 Chunks inside this Word -->
+        <div style="display:grid; gap:6px; margin-bottom:10px;">
+          ${groupItems.map((c, idx) => {
+            const phrase = c.phrase || c.word || '';
+            const cStage = Math.min(5, Math.max(0, parseInt(c.srsStage ?? 0, 10) || 0));
+            const cTier = getSrsTier(cStage);
+            return `
+              <div class="sp-sub-chunk-row" data-phrase="${escapeHtml(phrase)}" style="background:#141414; border:1px solid rgba(255,255,255,0.07); border-radius:7px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <div style="flex:1; min-width:0;">
+                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <span style="font-size:11px; color:#c084fc; font-weight:800;">${idx + 1}.</span>
+                    <span style="font-size:13.5px; font-weight:800; color:#fff;">${escapeHtml(phrase)}</span>
+                    <span style="font-size:10px; color:${cTier.color}; font-weight:700;">${cTier.icon} C${cStage}</span>
+                  </div>
+                  <div style="font-size:12px; color:#dbe4f8; margin-top:2px;">${escapeHtml(c.meaning || '')}</div>
+                  ${c.example ? `<div style="font-size:11.5px; color:var(--sp-subtext); font-style:italic; margin-top:2px;">↳ "${escapeHtml(c.example)}"</div>` : ''}
+                </div>
+                <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+                  <button type="button" class="sp-close-btn sub-chunk-audio-btn" title="Nghe" style="font-size:13px;">🔊</button>
+                  <button type="button" class="sp-pill sub-chunk-one-btn" style="padding:2px 7px; font-size:10.5px; cursor:pointer;" title="Ôn riêng chunk này">Ôn lẻ</button>
+                  <button type="button" class="sp-close-btn sub-chunk-del-btn" title="Xóa chunk này" style="font-size:15px;">&times;</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid rgba(255,255,255,0.08); padding-top:8px; flex-wrap:wrap; gap:6px;">
+          <button type="button" class="sp-btn-secondary word-group-more-btn" style="padding:4px 10px; font-size:11px;">+ Sinh thêm Chunk</button>
+          <button type="button" class="sp-btn-sm green word-group-practice-btn" style="padding:5px 13px; font-size:12px; font-weight:800; background:#a855f7; color:#fff; display:inline-flex; align-items:center; gap:5px;">
+            <span>🧩</span> Ôn cả bộ ${groupItems.length} Chunk
+          </button>
+        </div>
+      </div>
+    `;
+  });
+
+  // 2. Render Standalone Highlighted Chunks (without sourceWord)
+  html += standaloneChunks.map(item => {
     const phrase = item.phrase || item.word || '';
     const stage = Math.min(5, Math.max(0, parseInt(item.srsStage ?? 0, 10) || 0));
     const isDue = (item.nextReview || 0) <= now;
@@ -5811,7 +6061,7 @@ function renderChunkNotebook() {
           <div style="flex:1;">
             <div style="font-size:15px; font-weight:800; color:#fff; line-height:1.4;">"${escapeHtml(phrase)}"</div>
             <div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:4px; align-items:center;">
-              <span style="font-size:10px; font-weight:800; padding:1px 6px; border-radius:4px; background:rgba(168, 85, 247, 0.2); color:#d8b4fe;">🧩 CHUNK</span>
+              <span style="font-size:10px; font-weight:800; padding:1px 6px; border-radius:4px; background:rgba(168, 85, 247, 0.2); color:#d8b4fe;">🧩 CHUNK CÂU</span>
               <span class="sp-srs-badge srs-tier-${stage}">${tier.icon} Cấp ${stage}: ${tier.name}</span>
               ${isDue ? `<span class="sp-srs-badge srs-due-badge">🔔 Cần ôn ngay</span>` : ''}
             </div>
@@ -5854,6 +6104,75 @@ function renderChunkNotebook() {
     `;
   }).join('');
 
+  container.innerHTML = html;
+
+  // Bind Word-Group actions
+  container.querySelectorAll('.word-group-audio-btn').forEach(btn => {
+    btn.onclick = () => {
+      const sw = btn.closest('.sp-word-chunk-group').dataset.wordGroup;
+      playWordAudio(null, sw, 'en');
+    };
+  });
+
+  container.querySelectorAll('.word-group-del-btn').forEach(btn => {
+    btn.onclick = () => {
+      const sw = btn.closest('.sp-word-chunk-group').dataset.wordGroup;
+      if (confirm(`Xóa toàn bộ bộ chunk theo từ "${sw}"?`)) {
+        currentChunkNotebook = currentChunkNotebook.filter(c => (c.sourceWord || '').toLowerCase() !== sw.toLowerCase());
+        saveState();
+        updateVocabCountUi();
+        renderChunkNotebook();
+      }
+    };
+  });
+
+  container.querySelectorAll('.word-group-more-btn').forEach(btn => {
+    btn.onclick = () => {
+      const sw = btn.closest('.sp-word-chunk-group').dataset.wordGroup;
+      addAndGenerateChunksForWord(sw, btn);
+    };
+  });
+
+  container.querySelectorAll('.word-group-practice-btn').forEach(btn => {
+    btn.onclick = () => {
+      const sw = btn.closest('.sp-word-chunk-group').dataset.wordGroup;
+      const items = currentChunkNotebook.filter(c => (c.sourceWord || '').toLowerCase() === sw.toLowerCase());
+      if (items.length > 0) {
+        closeDrawer();
+        openWordGroupPracticeModal(sw, items);
+      }
+    };
+  });
+
+  container.querySelectorAll('.sub-chunk-audio-btn').forEach(btn => {
+    btn.onclick = () => {
+      const phrase = btn.closest('.sp-sub-chunk-row').dataset.phrase;
+      playWordAudio(null, phrase, 'en');
+    };
+  });
+
+  container.querySelectorAll('.sub-chunk-del-btn').forEach(btn => {
+    btn.onclick = () => {
+      const phrase = btn.closest('.sp-sub-chunk-row').dataset.phrase;
+      currentChunkNotebook = currentChunkNotebook.filter(c => (c.phrase || c.word || '').toLowerCase() !== phrase.toLowerCase());
+      saveState();
+      updateVocabCountUi();
+      renderChunkNotebook();
+    };
+  });
+
+  container.querySelectorAll('.sub-chunk-one-btn').forEach(btn => {
+    btn.onclick = () => {
+      const phrase = btn.closest('.sp-sub-chunk-row').dataset.phrase;
+      const it = currentChunkNotebook.find(c => (c.phrase || c.word || '').toLowerCase() === phrase.toLowerCase());
+      if (it) {
+        it.isChunk = true;
+        openVocabPracticeModal(it);
+      }
+    };
+  });
+
+  // Bind Standalone actions
   container.querySelectorAll('.chunk-audio-btn').forEach(btn => {
     btn.onclick = () => {
       const phrase = btn.closest('.sp-vocab-item').dataset.phrase;
@@ -5881,6 +6200,253 @@ function renderChunkNotebook() {
       }
     };
   });
+}
+
+// ----------------------------------------------------
+// WORD-CHUNK GROUP PRACTICE SESSION (6-8 Chunks per Word)
+// ----------------------------------------------------
+async function openWordGroupPracticeModal(sourceWord, items) {
+  vocabReviewQueue = [];
+  vocabReviewResults = [];
+  const list = Array.isArray(items) ? items : [];
+  if (list.length === 0) return;
+
+  const minStage = Math.min(...list.map(c => Math.min(5, Math.max(0, parseInt(c.srsStage ?? 0, 10) || 0))));
+  const curTier = getSrsTier(minStage);
+
+  $('practiceWordTitle').innerHTML = `🏷️ Ôn bộ Chunk theo từ: "${escapeHtml(sourceWord)}" <span class="sp-srs-badge srs-tier-${minStage}" style="font-size:12px; vertical-align:middle; margin-left:6px;">${curTier.icon} ${list.length} chunks</span>`;
+  $('practiceWordIpa').textContent = `Học & Ứng dụng ${list.length} cụm thông dụng thực tế của từ "${sourceWord}"`;
+  $('practiceModalBody').innerHTML = `
+    <div style="text-align:center; padding:40px; color:var(--sp-subtext);">
+      <div class="sp-dot sp-dot-busy" style="width:16px; height:16px; margin-bottom:12px;"></div>
+      <div style="font-size:15px; color:#fff; font-weight:700;">AI đang tạo bài ôn thực chiến cho bộ ${list.length} Chunk của "${escapeHtml(sourceWord)}"...</div>
+    </div>
+  `;
+  $('vocabPracticeModal').classList.add('open');
+
+  let drillsData = null;
+  if (getApiKey()) {
+    try {
+      const chunksSummary = list.map((c, i) => `${i + 1}. "${c.phrase}" (nghĩa: ${c.meaning})`).join('\n');
+      const prompt = `Bạn là Huấn luyện viên Giao tiếp & Lexical Chunking.
+Người học đang ôn bộ ${list.length} chunk thông dụng của từ "${sourceWord}":
+${chunksSummary}
+
+Hãy tạo bài tập thực chiến ĐỂ NHỚ VÀ DÙNG ĐƯỢC NGAY các chunk trên (TUYỆT ĐỐI KHÔNG cho bài dịch IELTS):
+1. fill_drills: Chọn 4 chunk tiêu biểu trong danh sách trên, với mỗi chunk tạo 1 câu giao tiếp / công việc thực tế có [____] để người học điền đúng cụm chunk vào chỗ trống (kèm hint_vi).
+2. practical_prompt: Đưa ra 1 tình huống công việc hoặc cuộc sống thực tế và yêu cầu học viên chọn & tự viết 2 câu tiếng Anh ứng dụng 2 chunk trong bộ "${sourceWord}".
+
+Trả về DUY NHẤT JSON hợp lệ (không bọc markdown):
+{
+  "fill_drills": [
+    { "sentence": "Câu tiếng Anh thực tế có [____]", "hint_vi": "gợi ý nghĩa tiếng Việt", "answer": "cụm chunk chính xác từ bộ trên" },
+    { "sentence": "...", "hint_vi": "...", "answer": "..." },
+    { "sentence": "...", "hint_vi": "...", "answer": "..." },
+    { "sentence": "...", "hint_vi": "...", "answer": "..." }
+  ],
+  "practical_prompt": "Yêu cầu thực tiễn để học viên tự viết 2 câu áp dụng 2 chunk trong bộ.",
+  "sample_sentences": ["Câu mẫu 1...", "Câu mẫu 2..."]
+}`;
+      drillsData = await callGeminiApiWithFallback(prompt, 'Chỉ trả về JSON hợp lệ.');
+    } catch (e) {
+      console.warn('Word group AI drill fallback:', e);
+    }
+  }
+
+  if (!drillsData || !Array.isArray(drillsData.fill_drills) || drillsData.fill_drills.length === 0) {
+    const picked = list.slice(0, 4);
+    drillsData = {
+      fill_drills: picked.map(c => {
+        const ex = c.example || `In real work, people often [____] to handle this well.`;
+        const escapedPhrase = (c.phrase || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const blanked = c.example ? ex.replace(new RegExp(escapedPhrase, 'i'), '[____]') : ex;
+        return {
+          sentence: blanked.includes('[____]') ? blanked : `In daily communication, we use [____] (${c.example || ''})`,
+          hint_vi: c.meaning || '',
+          answer: c.phrase
+        };
+      }),
+      practical_prompt: `Chọn 2 Chunk bất kỳ trong bảng trên của từ "${sourceWord}" và tự đặt 2 câu tiếng Anh nói về công việc hoặc cuộc sống của bạn.`,
+      sample_sentences: list.slice(0, 2).map(c => c.example || c.phrase)
+    };
+  }
+
+  renderWordGroupPracticeContent(sourceWord, list, drillsData);
+}
+
+function renderWordGroupPracticeContent(sourceWord, list, drillsData) {
+  const fillDrills = Array.isArray(drillsData.fill_drills) ? drillsData.fill_drills : [];
+  $('practiceModalBody').innerHTML = `
+    <!-- 1. Quick Reference Table of 6-8 Chunks -->
+    <div class="sp-deep-card" style="background:linear-gradient(135deg, rgba(168,85,247,0.12) 0%, #151515 100%); border:1px solid rgba(168,85,247,0.4);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+        <span style="font-size:12px; font-weight:800; color:#d8b4fe; text-transform:uppercase;">
+          🧩 BỘ ${list.length} CHUNK THÔNG DỤNG CỦA TỪ "${escapeHtml(sourceWord)}"
+        </span>
+        <button type="button" id="toggleGroupMeaningsBtn" class="sp-pill" style="padding:3px 10px; font-size:11px; cursor:pointer;">🙈 Che nghĩa để tự nhẩm</button>
+      </div>
+      <div style="display:grid; gap:7px;">
+        ${list.map((c, i) => `
+          <div style="background:#181818; border:1px solid rgba(255,255,255,0.07); border-radius:7px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div style="flex:1;">
+              <div style="font-size:13.5px; font-weight:800; color:#fff;">${i + 1}. ${escapeHtml(c.phrase)}</div>
+              <div class="group-meaning-text" style="font-size:12px; color:var(--sp-green); margin-top:2px;">${escapeHtml(c.meaning || '')} ${c.breakdown ? `<span style="color:var(--sp-subtext);">• ${escapeHtml(c.breakdown)}</span>` : ''}</div>
+              ${c.example ? `<div style="font-size:11.5px; color:var(--sp-subtext); font-style:italic; margin-top:2px;">↳ "${escapeHtml(c.example)}"</div>` : ''}
+            </div>
+            <button type="button" class="sp-close-btn group-chunk-audio-btn" data-phrase="${escapeHtml(c.phrase)}" style="font-size:14px;">🔊</button>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- 2. Exercise 1: 4 Context Fill-ins from the Word's Chunks -->
+    <div class="sp-deep-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px;">
+        <span style="font-size:12px; font-weight:800; color:#c084fc; text-transform:uppercase;">
+          1. Lắp ghép đúng Chunk vào 4 ngữ cảnh thực tế
+        </span>
+        <button type="button" id="toggleGroupFillAnsBtn" class="sp-btn-secondary" style="padding:2px 8px; font-size:11px;">💡 Đáp án</button>
+      </div>
+      <div style="display:grid; gap:10px;">
+        ${fillDrills.map((d, i) => `
+          <div style="background:rgba(0,0,0,0.25); padding:10px 12px; border-radius:7px;">
+            <div style="font-size:13.5px; font-weight:600; color:#fff; margin-bottom:4px;">${i + 1}. ${escapeHtml(d.sentence || '')}</div>
+            ${d.hint_vi ? `<div style="font-size:11.5px; color:var(--sp-orange); margin-bottom:6px;">💡 Gợi ý: <em>${escapeHtml(d.hint_vi)}</em></div>` : ''}
+            <input type="text" class="group-fill-input" data-idx="${i}" style="width:100%; padding:8px 10px; border-radius:6px; border:1px solid var(--sp-border); background:#121212; color:#fff; font-size:13px; outline:none;" placeholder="Gõ Chunk đúng vào chỗ [____]...">
+            <div class="group-fill-ans" style="display:none; font-size:12px; color:var(--sp-green); margin-top:4px; font-weight:700;">✅ Đáp án: "${escapeHtml(d.answer || '')}"</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- 3. Exercise 2: Practical Sentence Production -->
+    <div class="sp-deep-card" style="border:1px solid rgba(29,185,84,0.3);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px;">
+        <span style="font-size:12px; font-weight:800; color:var(--sp-green); text-transform:uppercase;">
+          2. Ứng dụng thực tế (Viết 2 câu của bạn dùng các Chunk trên)
+        </span>
+        <button type="button" id="toggleGroupSampleBtn" class="sp-btn-secondary" style="padding:2px 8px; font-size:11px;">💡 Câu mẫu</button>
+      </div>
+      <div style="font-size:13.5px; font-weight:600; color:#fff; margin-bottom:8px;">${escapeHtml(drillsData.practical_prompt || '')}</div>
+      <textarea id="groupPracticalInput" style="width:100%; min-height:76px; padding:9px 12px; border-radius:6px; border:1px solid var(--sp-border); background:#121212; color:#fff; font-size:13.5px; outline:none; resize:vertical;" placeholder="Viết 1–2 câu thực tế về công việc/cuộc sống của bạn dùng bộ chunk vừa học..."></textarea>
+      <div id="groupSampleBox" style="display:none; margin-top:8px; font-size:12px; background:rgba(255,255,255,0.04); padding:8px 10px; border-radius:6px; color:var(--sp-subtext);">
+        ${(drillsData.sample_sentences || []).map(s => `<div>• "${escapeHtml(s)}"</div>`).join('')}
+      </div>
+    </div>
+
+    <button class="sp-pill green" id="submitWordGroupPracticeBtn" type="button" style="width:100%; padding:12px; font-size:14.5px; font-weight:800; justify-content:center; display:flex; align-items:center; gap:8px; cursor:pointer;">
+      <span>🤖</span> Hoàn thành &amp; Nâng cấp SRS cả bộ ${list.length} Chunk
+    </button>
+    <div id="wordGroupReportBox" style="display:none; margin-top:14px;"></div>
+  `;
+
+  $('practiceModalBody').querySelectorAll('.group-chunk-audio-btn').forEach(btn => {
+    btn.onclick = () => playWordAudio(null, btn.dataset.phrase, 'en');
+  });
+
+  let meaningsHidden = false;
+  $('toggleGroupMeaningsBtn').onclick = () => {
+    meaningsHidden = !meaningsHidden;
+    $('practiceModalBody').querySelectorAll('.group-meaning-text').forEach(el => {
+      el.style.visibility = meaningsHidden ? 'hidden' : 'visible';
+    });
+    $('toggleGroupMeaningsBtn').textContent = meaningsHidden ? '👁️ Hiện lại nghĩa' : '🙈 Che nghĩa để tự nhẩm';
+  };
+
+  $('toggleGroupFillAnsBtn').onclick = () => {
+    $('practiceModalBody').querySelectorAll('.group-fill-ans').forEach(el => {
+      el.style.display = el.style.display === 'none' ? 'block' : 'none';
+    });
+  };
+
+  $('toggleGroupSampleBtn').onclick = () => {
+    const b = $('groupSampleBox');
+    b.style.display = b.style.display === 'none' ? 'block' : 'none';
+  };
+
+  $('submitWordGroupPracticeBtn').onclick = async () => {
+    const fillInputs = Array.from($('practiceModalBody').querySelectorAll('.group-fill-input'));
+    const userFills = fillInputs.map(inp => inp.value.trim());
+    const userPractical = ($('groupPracticalInput')?.value || '').trim();
+    if (userFills.every(v => !v) && !userPractical) {
+      return alert('Hãy điền ít nhất vài chỗ trống hoặc viết câu thực tế trước khi nộp bài!');
+    }
+
+    const btn = $('submitWordGroupPracticeBtn');
+    btn.disabled = true;
+    btn.innerHTML = '⏳ Đang chấm điểm bộ Chunk...';
+
+    let score = 0;
+    let feedback = '';
+    let matchedCount = 0;
+    fillDrills.forEach((d, i) => {
+      const u = (userFills[i] || '').toLowerCase().trim();
+      const ans = (d.answer || '').toLowerCase().trim();
+      if (u && (u === ans || u.includes(ans) || ans.includes(u))) {
+        matchedCount++;
+      }
+    });
+    const fillScore = fillDrills.length > 0 ? Math.round((matchedCount / fillDrills.length) * 60) : 40;
+    const prodWords = userPractical ? userPractical.split(/\s+/).length : 0;
+    const prodScore = prodWords >= 6 ? 40 : (prodWords >= 3 ? 25 : 0);
+    score = Math.min(100, fillScore + prodScore);
+    feedback = `Khớp đúng ${matchedCount}/${fillDrills.length} tình huống Chunk (${fillScore}/60đ) + Thực hành đặt câu (${prodScore}/40đ).`;
+
+    if (getApiKey() && (userPractical || userFills.some(Boolean))) {
+      try {
+        const evalPrompt = `Chấm nhanh bài ôn bộ Chunk của từ "${sourceWord}":
+- Điền ngữ cảnh: ${fillDrills.map((d, i) => `Câu ${i + 1}: Đáp án "${d.answer}", Học viên điền "${userFills[i] || ''}"`).join(' | ')}
+- Câu thực tế tự viết: "${userPractical || '(Chưa viết)'}"
+Trả về JSON: { "score": 85, "feedback": "Nhận xét ngắn gọn thực tế & chỉ chỗ sai giới từ nếu có" }`;
+        const aiRes = await callGeminiApiWithFallback(evalPrompt, 'Chỉ trả về JSON hợp lệ.');
+        if (aiRes && typeof aiRes.score === 'number') {
+          score = Math.max(0, Math.min(100, Math.round(aiRes.score)));
+          feedback = aiRes.feedback || feedback;
+        }
+      } catch {}
+    }
+
+    // Strict +1 SRS upgrade across chunks in this word group
+    const now = Date.now();
+    let sampleTier = getSrsTier(0);
+    list.forEach(item => {
+      const curStg = Math.min(5, Math.max(0, parseInt(item.srsStage ?? 0, 10) || 0));
+      const nextStg = score >= 65 ? Math.min(5, curStg + 1) : (score < 40 ? Math.max(0, curStg - 1) : curStg);
+      const tInfo = getSrsTier(nextStg);
+      sampleTier = tInfo;
+      item.masteryScore = score;
+      item.srsStage = nextStg;
+      item.lastReviewed = now;
+      item.nextReview = now + tInfo.intervalMs;
+      item.reviewCount = (item.reviewCount || 0) + 1;
+      item.lastFeedback = feedback;
+    });
+
+    saveState();
+    updateVocabCountUi();
+    renderChunkNotebook();
+
+    $('wordGroupReportBox').style.display = 'block';
+    $('wordGroupReportBox').innerHTML = `
+      <div class="sp-ai-report-card">
+        <div style="font-size:18px; font-weight:900; color:#fff; margin-bottom:6px;">
+          🏆 Kết quả bộ Chunk "${escapeHtml(sourceWord)}": <span style="color:${sampleTier.color};">${score}/100đ</span>
+          <span class="sp-srs-badge srs-tier-${sampleTier.tier}" style="margin-left:6px;">${sampleTier.icon} Cấp ${sampleTier.tier}: ${sampleTier.name}</span>
+        </div>
+        <div style="font-size:13px; color:#dbe4f8; margin-bottom:12px;">${escapeHtml(feedback)}</div>
+        <div style="display:flex; justify-content:flex-end;">
+          <button type="button" class="sp-pill green" id="doneGroupPracticeBtn" style="padding:8px 20px; font-weight:800; cursor:pointer;">✓ Hoàn thành &amp; Lưu SRS</button>
+        </div>
+      </div>
+    `;
+    $('doneGroupPracticeBtn').onclick = () => {
+      $('vocabPracticeModal').classList.remove('open');
+      showToast(`🧩 Đã cập nhật SRS cho cả ${list.length} Chunk của từ "${sourceWord}"!`);
+    };
+
+    btn.disabled = false;
+    btn.innerHTML = '<span>🔄</span> Chấm lại bộ Chunk';
+  };
 }
 
 // ----------------------------------------------------
@@ -7915,9 +8481,12 @@ function renderDictResult(data, word, source = 'ai') {
         <span style="font-size:22px; font-weight:800; color:#fff;">${escapeHtml(data.word || word)}</span>
         ${primaryIpa ? `<span style="font-size:14px; color:var(--sp-blue); font-family:monospace; margin-left:8px;">${escapeHtml(primaryIpa)}</span>` : ''}
       </div>
-      <div style="display:flex; gap:6px;">
+      <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
         <button class="sp-pill ${isSaved ? 'green active' : 'green'}" id="saveVocabBtn">
           ${isSaved ? '★ Đã lưu' : '⭐ Lưu từ'}
+        </button>
+        <button class="sp-pill" id="dictGenWordChunksBtn" style="border-color:rgba(168,85,247,0.55); color:#d8b4fe;" title="Tự động thêm 6–8 chunk thông dụng của từ này vào Kho Chunk">
+          🧩 +6-8 Chunk
         </button>
         <button class="sp-pill" id="dictAudioPlayBtn">🔊 Nghe</button>
       </div>
@@ -7970,6 +8539,13 @@ function renderDictResult(data, word, source = 'ai') {
   $('dictBody').innerHTML = html;
   $('dictAudioPlayBtn').onclick = () => playWordAudio(audioEndpoint, word, dictLang);
   $('saveVocabBtn').onclick = () => toggleSaveWord(data.word || word, primaryIpa, grouped, audioEndpoint);
+  if ($('dictGenWordChunksBtn')) {
+    $('dictGenWordChunksBtn').onclick = async () => {
+      const targetWord = (data.word || word || '').trim();
+      if (!targetWord) return;
+      await addAndGenerateChunksForWord(targetWord, $('dictGenWordChunksBtn'));
+    };
+  }
 }
 
 function playWordAudio(endpoint, word, lang) {
@@ -8403,6 +8979,27 @@ function initEvents() {
   if ($('chunkNotifConfigBtn')) {
     $('chunkNotifConfigBtn').onclick = () => $('notifToggleBtn').click();
   }
+
+  // Primary Word -> Auto 6-8 Practical Chunks Generator
+  const runWordToChunks = async () => {
+    const inp = $('wordForChunksInput');
+    const w = (inp ? inp.value : '').trim();
+    if (!w) return alert('Vui lòng nhập từ vựng bạn đã biết để tự sinh 6–8 Chunk!');
+    await addAndGenerateChunksForWord(w, $('genWordChunksBtn'));
+    if (inp) inp.value = '';
+  };
+  if ($('genWordChunksBtn')) {
+    $('genWordChunksBtn').onclick = runWordToChunks;
+  }
+  if ($('wordForChunksInput')) {
+    $('wordForChunksInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        runWordToChunks();
+      }
+    });
+  }
+
   if ($('toggleQuickAddChunkBtn')) {
     $('toggleQuickAddChunkBtn').onclick = () => {
       const box = $('quickAddChunkBox');
