@@ -5562,12 +5562,10 @@ async function generateWordChunksFromAi(word, existingPhrases = []) {
 Người học đã biết từ vựng "${word}" và muốn HỌC CHUNK THEO TỪ (nạp 7-8 cụm từ & mẫu diễn đạt THỰC TIỄN nhất ngoài đời, công việc, học thuật, email, phỏng vấn).
 ${avoidStr}
 
-⚠️ YÊU CẦU BẮT BUỘC #1 — PHẢI BAO GỒM CÁC NHÁNH KHÁC NHAU TRONG VOCAB TREE (KHÔNG ĐƯỢC CHỈ DÙNG MỖI TỪ GỐC "${word}"!):
-- Trước tiên hãy liệt kê ngầm đủ 4 nhánh Vocab Tree của "${word}": Verb, Noun (chỉ sự vật/người), Adjective, Adverb / Cụm phân từ.
-- Phải rải đều 7-8 chunk vào CÁC NHÁNH HỌ TỪ KHÁC NHAU:
-  • Tối đa 3 chunk dùng trực tiếp từ gốc "${word}".
-  • Ít nhất 4-5 chunk BẮT BUỘC phải dùng các từ họ hàng khác trong Vocab Tree của "${word}" (VD: với "promote" -> "promotional campaign", "eligible for promotion", "self-promoting"; với "apply" -> "submit a job application", "widely applicable to", "screening applicants"; với "dissertation" -> dùng biến thể họ từ thật của nó như "dissertate on a topic", "dissertational research", "a doctoral dissertator", kết hợp collocation động/tính từ thực chiến như "defend a dissertation in front of").
-  • Chỉ dùng từ họ hàng có thật trong từ điển tiếng Anh tự nhiên (tuyệt đối không bịa từ sai chính tả).
+⚠️ YÊU CẦU #1 — ƯU TIÊN CHUNK PHỔ BIẾN NHẤT TRONG THỰC TẾ (LINH HOẠT THEO VOCAB TREE):
+- Vẫn tham khảo họ từ trong Vocab Tree của "${word}" (Verb, Noun, Adjective, Adverb): **nếu từ này có nhiều loại từ đều thông dụng ngoài đời** (VD: "promote" -> "promotional campaign", "eligible for promotion"; "apply" -> "submit a job application", "widely applicable to", "screen applicants"), hãy khai thác đa dạng các dạng từ phổ biến đó thay vì chỉ lặp lại mỗi từ gốc.
+- **KHÔNG BẮT BUỘC loại từ nào cũng phải có chunk**: Nếu một biến thể họ từ hiếm gặp hoặc gượng gạo (VD với "dissertation" ít ai nói "dissertate" hay "dissertational"), **TUYỆT ĐỐI KHÔNG ép dùng từ hiếm**, mà hãy tập trung 100% vào **7–8 chunk được người bản xứ dùng phổ biến & thực tế nhất** (dù phần lớn dùng cùng từ gốc như "defend a dissertation in front of", "work on a doctoral dissertation", "submit the final dissertation"...).
+- Chỉ dùng từ và cụm hoàn toàn tự nhiên, có tần suất dùng cao trong công việc, học thuật, đời sống.
 
 ⚠️ YÊU CẦU BẮT BUỘC #2 — ĐA DẠNG ĐỘ DÀI CHUNK (TUYỆT ĐỐI KHÔNG CHỈ RA CÁC CỤM 2 TỪ NGẮN!):
 1. **2 chunk gọn (2–3 từ)**: Collocation hoặc Phrasal Verb cửa miệng.
@@ -7123,10 +7121,10 @@ Trả về DUY NHẤT JSON hợp lệ (không bọc markdown):
 
     const activePoolPromptBlock = activeSlice.length > 0
       ? `\n📌 CÁC CHUNK ĐANG ÔN (BẮT BUỘC GIỮ LẠI ĐÚNG NGUYÊN VĂN TRONG "practical_chunks" ĐỂ NGƯỜI HỌC ÔN TIẾP VÀ RA TOÀN BỘ BÀI TẬP BÊN DƯỚI XOAY QUANH CHÚNG):\n${activeSlice.map((c, idx) => `  ${idx + 1}. "${c.chunk}" (Nhánh: ${c.branch || 'N/A'}) — ${c.vi || ''}`).join('\n')}`
-      : `\n📌 CHƯA CÓ CHUNK ĐANG ÔN: Hãy tạo mới ĐÚNG 5 "practical_chunks" phủ khắp các nhánh Vocab Tree (Verb, Noun, Adj, Adv), đa dạng độ dài 2–6 từ.`;
+      : `\n📌 CHƯA CÓ CHUNK ĐANG ÔN: Hãy chọn lọc ĐÚNG 5 "practical_chunks" ĐƯỢC DÙNG PHỔ BIẾN NHẤT TRONG THỰC TẾ, đa dạng độ dài 2–6 từ (khai thác thêm họ từ Vocab Tree nếu những dạng từ đó thật sự thông dụng).`;
 
     const refillInstruction = (activeSlice.length > 0 && slotsNeeded > 0)
-      ? `\n➕ BỔ SUNG CHUNK MỚI: Hiện mới có ${activeSlice.length}/5 chunk đang ôn, hãy tạo thêm ĐÚNG ${slotsNeeded} chunk MỚI (khác hoàn toàn cả danh sách đang ôn và danh sách đã thuộc) để ghép thành đủ 5 chunk trong "practical_chunks".`
+      ? `\n➕ BỔ SUNG CHUNK MỚI: Hiện mới có ${activeSlice.length}/5 chunk đang ôn, hãy tạo thêm ĐÚNG ${slotsNeeded} chunk MỚI PHỔ BIẾN THỰC TẾ (khác hoàn toàn cả danh sách đang ôn và danh sách đã thuộc) để ghép thành đủ 5 chunk trong "practical_chunks".`
       : (activeSlice.length >= 5
         ? `\n🔒 ĐÃ ĐỦ 5 CHUNK ĐANG ÔN: Trong "practical_chunks", hãy trả lại CHÍNH XÁC 5 chunk đang ôn ở trên (không tự ý đổi sang chunk lạ khác).`
         : '');
@@ -7139,22 +7137,25 @@ Trả về DUY NHẤT JSON hợp lệ (không bọc markdown):
 Người học đang ôn bộ Chunk phát triển từ họ từ gốc: "${displayTitle}" (Nghĩa gợi ý: ${vocabItem.meaning}).
 ${activePoolPromptBlock}${refillInstruction}${masteredPromptBlock}
 
-⚠️ YÊU CẦU #1 — VOCAB TREE & CHUNK PHỦ ĐỦ CÁC NHÁNH HỌ TỪ (KHÔNG CHỈ MỖI TỪ GỐC!):
-- Xây dựng đầy đủ 4 nhánh "vocab_tree" (Verb, Noun, Adjective, Adverb — dùng họ từ có thật trong từ điển; VD với "dissertation": dissertate / dissertation, dissertator / dissertational...).
-- Đảm bảo 5 "practical_chunks" (gồm các chunk đang giữ lại + chunk mới bổ sung nếu thiếu) phủ đều nhiều nhánh ("branch": "Verb" | "Noun" | "Adj" | "Adv") và đa dạng độ dài (2–3 từ, 3–4 từ, 4–6 từ thực chiến).
+⚠️ YÊU CẦU #1 — ƯU TIÊN CHUNK PHỔ BIẾN NHẤT (KHÔNG ÉP LOẠI TỪ HIẾM):
+- Vẫn xây dựng đầy đủ 4 nhánh "vocab_tree" (Verb, Noun, Adjective, Adverb — nếu nhánh nào cực kỳ hiếm trong thực tế có thể ghi chú ngắn "(ít dùng)").
+- Khi tạo hoặc bổ sung 5 "practical_chunks":
+  • **KHÔNG nhất thiết loại từ nào cũng phải kèm chunk!** Nếu từ đó chỉ có 1–2 loại từ thực sự phổ biến (VD: với "dissertation", người bản xứ chủ yếu dùng danh từ "dissertation" trong các cụm như "complete a dissertation", "defend a dissertation in front of", "work on a doctoral dissertation", ít khi nói "dissertate" hay "dissertational"), **TUYỆT ĐỐI KHÔNG ép dùng loại từ hiếm**, mà hãy chọn **5 chunk phổ biến, thực dụng và tự nhiên nhất**!
+  • Ngược lại, nếu các nhánh khác trong Vocab Tree **cũng rất thông dụng** (VD: apply / application / applicant / applicable), hãy rải đều sang các nhánh phổ biến đó thay vì lặp mãi 1 từ.
+  • Đa dạng độ dài (2–3 từ, 3–4 từ, 4–6 từ) và ghi rõ "branch" ("Verb" | "Noun" | "Adj" | "Adv").
 
 ⚠️ YÊU CẦU #2 — TOÀN BỘ BÀI TẬP PHÍA DƯỚI TẬP TRUNG VÀO ÔN 5 CHUNK TRÊN (BỎ PHẦN DỊCH NGHĨA CỦA TỪ!):
 - TUYỆT ĐỐI KHÔNG ra bài tập dịch nghĩa tiếng Việt của từ đơn. Mục tiêu 100% là luyện dùng & phân biệt loại từ bên trong 5 Chunk trên!
 1. **mcq_questions (ĐÚNG 4 câu trắc nghiệm A/B/C/D XOAY QUANH CHÍNH CÁC CHUNK TRONG "practical_chunks", GÂY RẤT DỄ SAI ĐẶC BIỆT VỀ LOẠI TỪ)**:
    - Mỗi câu PHẢI gắn với 1 chunk cụ thể trong 5 chunk trên (ghi rõ "target_chunk": "...").
-   - Câu 1 (Bẫy Loại từ trong Chunk): Chỗ trống [____] đặt ngay vị trí từ khóa họ từ / loại từ của chunk đó; 4 đáp án cùng gốc Vocab Tree (Noun vs Verb vs Adj vs Adv vs V-ing) trông cực dễ nhầm nếu không soi giới từ/mạo từ/động từ kề bên.
-   - Câu 2 (Bẫy Giới từ & Collocation trong Chunk): 4 phương án gài bẫy đổi giới từ hoặc đổi sai loại từ đi kèm trong 1 chunk khác của bộ trên.
-   - Câu 3 (Bẫy Chia dạng / Adj vs Adv / Danh từ chỉ người vs vật): Bẫy tinh vi ngay bên trong 1 chunk dài 4–6 từ của bộ trên.
+   - Câu 1 (Bẫy Loại từ trong Chunk): Chỗ trống [____] đặt ngay vị trí dễ nhầm loại từ trong chunk đó; 4 đáp án cùng gốc từ (Noun vs Verb vs Adj vs Adv vs V-ing) trông cực dễ nhầm nếu không soi giới từ/mạo từ/động từ kề bên.
+   - Câu 2 (Bẫy Giới từ & Collocation trong Chunk): 4 phương án gài bẫy đổi giới từ, động từ đi kèm hoặc sai loại từ bên trong 1 chunk khác của bộ trên.
+   - Câu 3 (Bẫy Chia dạng / Adj vs Adv / V-ing vs to-V): Bẫy tinh vi ngay bên trong 1 chunk thực tế của bộ trên.
    - Câu 4 (Bẫy Ngữ cảnh Thực tế): Tình huống giao tiếp/công việc/học thuật thật, 4 phương án là 4 câu hoàn chỉnh rất giống nhau ứng dụng 1 chunk trong bộ trên, nhưng 3 câu gài lỗi loại từ âm thầm hoặc sai collocation.
    - "options" CHỈ ghi nội dung chuỗi (KHÔNG thêm "A. ", "B. "); "hint_vi" KHÔNG tiết lộ loại từ.
 
 2. **ex3a_tree_drill & ex3b_tree_drill (2 bài luyện điền từ vào CHÍNH CÁC CHUNK đang ôn)**:
-   - Chọn 2 chunk KHÁC NHAU trong 5 chunk trên (1 chunk thiên về Verb/Noun, 1 chunk thiên về Adj/Adv), gắn rõ "target_chunk".
+   - Chọn 2 chunk KHÁC NHAU trong 5 chunk trên (ưu tiên khác nhánh loại từ nếu có, hoặc 2 chunk phổ biến khác nhau), gắn rõ "target_chunk".
    - Đưa ra 2 câu ngữ cảnh thực tế dùng trọn chunk đó nhưng chừa trống [____ (${displayTitle})] ngay vị trí cần chia đúng loại từ của chunk!
 
 Trả về DUY NHẤT JSON hợp lệ (không bọc markdown):
