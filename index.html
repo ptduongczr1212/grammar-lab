@@ -640,6 +640,86 @@
       display: inline-block; background: rgba(61, 145, 244, 0.15); color: var(--sp-blue); padding: 4px 10px;
       border-radius: 500px; font-size: 12.5px; font-weight: 600; margin: 3px 4px 3px 0;
     }
+    .sp-mcq-card {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .sp-mcq-opts {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 7px;
+      margin-top: 8px;
+    }
+    .sp-mcq-opt {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      padding: 9px 12px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #141414;
+      color: #e5e7eb;
+      font-size: 13.5px;
+      line-height: 1.45;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+    .sp-mcq-opt:hover {
+      border-color: rgba(168, 85, 247, 0.65);
+      background: rgba(168, 85, 247, 0.09);
+      color: #fff;
+    }
+    .sp-mcq-opt.selected {
+      border-color: #a855f7;
+      background: rgba(168, 85, 247, 0.2);
+      color: #fff;
+      font-weight: 600;
+    }
+    .sp-mcq-opt.is-correct {
+      border-color: var(--sp-green) !important;
+      background: rgba(29, 185, 84, 0.18) !important;
+      color: #fff !important;
+      font-weight: 700;
+    }
+    .sp-mcq-opt.is-wrong {
+      border-color: var(--sp-red) !important;
+      background: rgba(241, 94, 108, 0.16) !important;
+      color: #fecaca !important;
+    }
+    .sp-mcq-letter {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      font-size: 11.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+    .sp-mcq-opt.selected .sp-mcq-letter { background: #a855f7; color: #fff; }
+    .sp-mcq-opt.is-correct .sp-mcq-letter { background: var(--sp-green); color: #000; }
+    .sp-mcq-opt.is-wrong .sp-mcq-letter { background: var(--sp-red); color: #fff; }
+    .sp-tree-branch-pill {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
 
     /* Watermark Killers */
     a[href*="tiiny.host"], a[href*="drophtml"], div[class*="drophtml"], div:has(> a[href*="drophtml"]), [id*="drophtml"], .sidebar-container, div[style*="z-index:9999"], body > div[style*="height: 55px"] {
@@ -5478,27 +5558,34 @@ async function generateWordChunksFromAi(word, existingPhrases = []) {
   const avoidStr = existingPhrases.length > 0
     ? `\n⚠️ KHÔNG lặp lại các cụm đã có: ${existingPhrases.join(', ')}`
     : '';
-  const prompt = `Bạn là Huấn luyện viên Lexical Approach & Giao tiếp Tiếng Anh Thực Chiến.
-Người học đã biết từ vựng "${word}" và muốn HỌC CHUNK THEO TỪ (nạp các cụm từ & mẫu diễn đạt THỰC TIỄN nhất ngoài đời, công việc, phỏng vấn, email, giao tiếp có chứa "${word}" hoặc họ từ tự nhiên của nó).
+  const prompt = `Bạn là Huấn luyện viên Lexical Approach, Vocab Tree & Giao tiếp Tiếng Anh Thực Chiến.
+Người học đã biết từ vựng "${word}" và muốn HỌC CHUNK THEO TỪ (nạp 7-8 cụm từ & mẫu diễn đạt THỰC TIỄN nhất ngoài đời, công việc, học thuật, email, phỏng vấn).
 ${avoidStr}
 
-⚠️ YÊU CẦU BẮT BUỘC VỀ ĐỘ ĐA DẠNG & ĐỘ DÀI CHUNK (TUYỆT ĐỐI KHÔNG CHỈ RA CÁC CỤM 2 TỪ NGẮN!):
-Hãy tạo ĐÚNG 7 đến 8 CHUNK ĐA DẠNG ĐỘ DÀI, ĐỀU RẤT HAY ĐƯỢC ÁP DỤNG TRONG THỰC TIỄN:
-1. **2 chunk gọn (2–3 từ)**: Collocation hoặc Phrasal Verb cửa miệng (VD: "get promoted to", "earn a promotion").
-2. **3 chunk vừa (3–4 từ)**: Cụm động từ + giới từ hoặc cụm danh từ thực tế (VD: "apply for a promotion", "miss out on promotion", "a well-deserved promotion").
-3. **2–3 chunk dài mở rộng (4–6 từ / khung cụm giao tiếp trọn vẹn)**: Các chuỗi từ hay nói/viết nguyên khối ngoài đời (VD: "apply for a promotion to the position of...", "take on more responsibility after a promotion", "a stepping stone to a promotion").
+⚠️ YÊU CẦU BẮT BUỘC #1 — PHẢI BAO GỒM CÁC NHÁNH KHÁC NHAU TRONG VOCAB TREE (KHÔNG ĐƯỢC CHỈ DÙNG MỖI TỪ GỐC "${word}"!):
+- Trước tiên hãy liệt kê ngầm đủ 4 nhánh Vocab Tree của "${word}": Verb, Noun (chỉ sự vật/người), Adjective, Adverb / Cụm phân từ.
+- Phải rải đều 7-8 chunk vào CÁC NHÁNH HỌ TỪ KHÁC NHAU:
+  • Tối đa 3 chunk dùng trực tiếp từ gốc "${word}".
+  • Ít nhất 4-5 chunk BẮT BUỘC phải dùng các từ họ hàng khác trong Vocab Tree của "${word}" (VD: với "promote" -> "promotional campaign", "eligible for promotion", "self-promoting"; với "apply" -> "submit a job application", "widely applicable to", "screening applicants"; với "dissertation" -> dùng biến thể họ từ thật của nó như "dissertate on a topic", "dissertational research", "a doctoral dissertator", kết hợp collocation động/tính từ thực chiến như "defend a dissertation in front of").
+  • Chỉ dùng từ họ hàng có thật trong từ điển tiếng Anh tự nhiên (tuyệt đối không bịa từ sai chính tả).
+
+⚠️ YÊU CẦU BẮT BUỘC #2 — ĐA DẠNG ĐỘ DÀI CHUNK (TUYỆT ĐỐI KHÔNG CHỈ RA CÁC CỤM 2 TỪ NGẮN!):
+1. **2 chunk gọn (2–3 từ)**: Collocation hoặc Phrasal Verb cửa miệng.
+2. **3 chunk vừa (3–4 từ)**: Cụm động từ + giới từ hoặc cụm danh-tính từ thực tế.
+3. **2–3 chunk dài mở rộng (4–6 từ / khung cụm giao tiếp trọn vẹn)**: Các chuỗi từ hay nói/viết nguyên khối ngoài đời.
 
 Nguyên tắc chọn:
-- Phải đa dạng cấu trúc (cụm động từ, cụm danh-tính, cụm giới từ, khung mẫu câu nói/email), KHÔNG lặp lại cùng một khung.
-- Ưu tiên tuyệt đối những cụm **thực tế hay dùng nhất** trong công việc, đời sống, nói chuyện tự nhiên (tránh cụm sáo rỗng ít dùng).
+- Phải đa dạng cấu trúc và ĐA DẠNG LOẠI TỪ, KHÔNG lặp lại cùng một khung.
+- Ưu tiên tuyệt đối những cụm **thực tế hay dùng nhất** trong công việc, học thuật, đời sống.
 
 Với mỗi chunk, trả về:
 - "phrase": Cụm chunk tự nhiên (rải đều 2-3 từ, 3-4 từ và 4-6 từ)
-- "pattern": Khung công thức thay thế [slot] nếu có (VD: "apply for a promotion to the position of + [Chức danh]")
+- "branch": Loại từ của từ họ hàng chính dùng trong chunk ("Verb" | "Noun" | "Adj" | "Adv")
+- "pattern": Khung công thức thay thế [slot] nếu có
 - "meaning": Nghĩa tiếng Việt ngắn gọn, sát thực tế
-- "breakdown": Mẹo nhớ giới từ / kết hợp từ (1 câu ngắn)
+- "breakdown": Mẹo nhớ loại từ / giới từ / kết hợp từ (1 câu ngắn)
 - "example": 1 câu ví dụ thực tế ngắn gọn, tự nhiên chứa chunk đó
-- "context": Bối cảnh dùng (VD: "Công việc / Giao tiếp / Email / Phỏng vấn")
+- "context": Bối cảnh dùng (VD: "Công việc / Giao tiếp / Email / Phỏng vấn / Học thuật")
 
 Trả về DUY NHẤT JSON hợp lệ (không bọc markdown):
 {
@@ -5506,6 +5593,7 @@ Trả về DUY NHẤT JSON hợp lệ (không bọc markdown):
   "chunks": [
     {
       "phrase": "...",
+      "branch": "Verb | Noun | Adj | Adv",
       "pattern": "...",
       "meaning": "...",
       "breakdown": "...",
@@ -5580,7 +5668,7 @@ async function addAndGenerateChunksForWord(rawWord, btnEl = null) {
       breakdown: c.breakdown || '',
       example: c.example || '',
       realContexts: c.context ? [c.context] : ['Thực tế'],
-      pos: 'Chunk theo từ',
+      pos: c.branch ? `Chunk (${c.branch})` : 'Chunk theo từ',
       ipa: '',
       savedAt: now,
       srsStage: 0,
@@ -6631,16 +6719,18 @@ function showBulkVocabReviewSummary() {
 function buildOfflinePracticeData(vocabItem) {
   const isChunk = !!vocabItem.isChunk;
   const target = vocabItem.phrase || vocabItem.word || '';
+  const meaningVi = vocabItem.meaning || 'cụm/từ thực tế';
   if (isChunk) {
     const words = target.split(/\s+/);
     const tail = words.length > 3 ? words.slice(-2).join(' ') : '';
     const blanked = words.length > 3 ? `[____] ${tail}` : `[____]`;
+    const core = words[0] || target;
     return {
       is_offline: true,
       chunk_blueprint: {
         original_chunk: target,
         reusable_pattern: vocabItem.pattern || target,
-        meaning_vi: vocabItem.meaning || 'Cụm diễn đạt thực tế',
+        meaning_vi: meaningVi,
         core_mechanics: vocabItem.breakdown || 'Ghi nhớ nguyên cụm giới từ và trật tự từ đi liền nhau khi giao tiếp hoặc viết email.',
         real_life_situations: vocabItem.realContexts?.length ? vocabItem.realContexts : [
           'Viết email công việc / phỏng vấn / báo cáo',
@@ -6648,17 +6738,50 @@ function buildOfflinePracticeData(vocabItem) {
         ],
         variations: []
       },
-      ex1a_chunk_fill: {
-        context_label: 'Ngữ cảnh công việc / thực tế',
-        sentence: `In order to achieve our goal this year, our team really needs to use ${blanked} effectively.`,
-        hint_vi: vocabItem.meaning || target,
-        correct_chunk: target,
-        why: 'Áp dụng chính xác trật tự từ và giới từ của chunk.'
-      },
-      ex1b_practical_use: {
-        prompt_vi: `Hãy tự viết 1 câu tiếng Anh ngắn về công việc hoặc cuộc sống của bạn, trong đó có sử dụng khung chunk "${vocabItem.pattern || target}" (có thể thay đổi chủ ngữ/thì cho tự nhiên).`,
-        sample_answer: `Last month, I ${target}.`
-      },
+      mcq_questions: [
+        {
+          type_label: 'Bẫy Loại từ & Cấu trúc Chunk',
+          context_label: 'Công việc / Giao tiếp',
+          question: `In order to achieve our goal this year, our team really needs to use ${blanked} effectively.`,
+          hint_vi: meaningVi,
+          options: [
+            target,
+            `${core}ing ${words.slice(1).join(' ')}`.trim(),
+            words.length > 1 ? `${words[0]} for ${words.slice(1).join(' ')}` : `${target}ally`,
+            words.length > 2 ? `${words[0]} ${words.slice(2).join(' ')}` : `to ${target}ing`
+          ],
+          correct_index: 0,
+          explanation: `Cần dùng đúng nguyên cụm "${target}" đúng loại từ và giới từ đi kèm; các phương án còn lại sai dạng từ hoặc sai/thiếu giới từ.`
+        },
+        {
+          type_label: 'Bẫy Dạng từ sau Giới từ',
+          context_label: 'Họp nhóm / Báo cáo',
+          question: `Thank you for [____] during yesterday's urgent client meeting.`,
+          hint_vi: `Áp dụng đúng dạng danh động từ của cụm "${target}"`,
+          options: [
+            `${core}ing ${words.slice(1).join(' ')}`.trim(),
+            target,
+            `to ${target}`,
+            `${core}ed ${words.slice(1).join(' ')}`.trim()
+          ],
+          correct_index: 0,
+          explanation: `Sau giới từ "for", động từ mở đầu chunk phải chia ở dạng V-ing (${core}ing...), không dùng nguyên thể hay to-V.`
+        },
+        {
+          type_label: 'Bẫy Ngữ cảnh Thực tế',
+          context_label: 'Email / Trao đổi công việc',
+          question: `Chọn câu ứng dụng đúng ngữ pháp & tự nhiên nhất với "${target}":`,
+          hint_vi: meaningVi,
+          options: [
+            `Last week, our team decided to ${target} before the deadline.`,
+            `Last week, our team decided to ${target}ly for the deadline.`,
+            `Last week, our team decision was ${target}ing at the deadline.`,
+            `Last week, we were very ${target} on the deadline.`
+          ],
+          correct_index: 0,
+          explanation: `"decided to + V/Chunk" đòi hỏi khung cụm chuẩn xác; các phương án còn lại ghép sai loại từ (danh từ/trạng từ/tính từ sai vị trí).`
+        }
+      ],
       ex2_meaning: {
         target_word: target,
         correct_meaning: vocabItem.meaning || '',
@@ -6667,32 +6790,75 @@ function buildOfflinePracticeData(vocabItem) {
     };
   }
 
+  const vt = vocabItem.vocabTree || {
+    root: target,
+    verb: { word: target, vi: 'động từ' },
+    noun: { word: `${target}`, vi: 'danh từ' },
+    adjective: { word: `${target}al`, vi: 'tính từ' },
+    adverb: { word: `${target}ly`, vi: 'trạng từ' }
+  };
+  const vWord = (vt.verb?.word || target).split(/[\/,(]/)[0].trim();
+  const nWord = (vt.noun?.word || target).split(/[\/,(]/)[0].trim();
+  const adjWord = (vt.adjective?.word || `${target}al`).split(/[\/,(]/)[0].trim();
+  const advWord = (vt.adverb?.word || `${target}ly`).split(/[\/,(]/)[0].trim();
+
+  const distinctOpts = Array.from(new Set([nWord, vWord, adjWord, advWord].filter(w => w && w !== '—')));
+  while (distinctOpts.length < 4) {
+    distinctOpts.push(`${target}${(distinctOpts.length === 1 ? 'ing' : distinctOpts.length === 2 ? 'al' : 'ly')}`);
+  }
+
   return {
     is_offline: true,
-    vocab_tree: vocabItem.vocabTree || {
-      root: target,
-      verb: { word: target, vi: 'động từ' },
-      noun: { word: target, vi: 'danh từ' },
-      adjective: { word: target, vi: 'tính từ' },
-      adverb: { word: target, vi: 'trạng từ' }
-    },
+    vocab_tree: vt,
     practical_chunks: [
-      { chunk: `make use of ${target}`, pattern: `make use of + ${target}`, vi: `tận dụng ${vocabItem.meaning || target}`, real_context: 'Trong công việc & giao tiếp hàng ngày (3-4 từ)', example: `We should make use of ${target} whenever possible.` },
-      { chunk: `focus on ${target} right now`, pattern: `focus on + ${target} + right now`, vi: `tập trung vào ${target} ngay lúc này`, real_context: 'Trao đổi tiến độ công việc / họp nhóm (4-5 từ)', example: `Let's focus on ${target} right now before moving on.` },
-      { chunk: `take ${target} into account when`, pattern: `take + ${target} + into account when + [clause]`, vi: `cân nhắc ${target} khi làm gì`, real_context: 'Đưa ra quyết định / thảo luận giải pháp (5+ từ)', example: `You need to take ${target} into account when planning your week.` },
-      { chunk: `effective ${target}`, pattern: `effective + ${target}`, vi: `${vocabItem.meaning || target} hiệu quả`, real_context: 'Mô tả ngắn gọn, súc tích (2 từ)', example: `Effective ${target} helps save a lot of time.` }
+      { branch: 'Noun', chunk: `make practical use of ${nWord}`, pattern: `make practical use of + [Noun]`, vi: `tận dụng hiệu quả ${meaningVi}`, real_context: 'Công việc & họp nhóm (4–5 từ)', example: `We should make practical use of ${nWord} in this project.` },
+      { branch: 'Verb', chunk: `${vWord} effectively under pressure`, pattern: `[Verb] + effectively under pressure`, vi: `vận dụng hiệu quả khi chịu áp lực`, real_context: 'Phỏng vấn & kỹ năng làm việc (4 từ)', example: `Strong candidates can ${vWord} effectively under pressure.` },
+      { branch: 'Adj', chunk: `a ${adjWord} approach to`, pattern: `a + [Adj] + approach to + [V-ing/N]`, vi: `cách tiếp cận mang tính ${meaningVi}`, real_context: 'Thảo luận & viết báo cáo (4–5 từ)', example: `They proposed a ${adjWord} approach to solving the issue.` },
+      { branch: 'Adv', chunk: `handle the task ${advWord}`, pattern: `handle [sth] + [Adv]`, vi: `xử lý công việc một cách sát sao`, real_context: 'Đánh giá hiệu suất (4 từ)', example: `She managed to handle the task ${advWord} before noon.` }
     ],
-    ex1a_chunk_fill: {
-      context_label: 'Tình huống giao tiếp thực tế',
-      sentence: `When handling important tasks at work, people often rely on [____] to stay effective.`,
-      hint_vi: vocabItem.meaning || target,
-      correct_chunk: target,
-      why: 'Điền đúng cụm/từ phù hợp với ngữ cảnh.'
-    },
-    ex1b_practical_use: {
-      prompt_vi: `Hãy đặt 1 câu tiếng Anh thực tế nói về công việc, học tập hoặc đời sống hàng ngày của bạn, ứng dụng từ "${target}".`,
-      sample_answer: `In my daily routine, ${target} plays a very useful role.`
-    },
+    mcq_questions: [
+      {
+        type_label: 'Bẫy Loại từ (Vocab Tree)',
+        context_label: 'Họp công việc / Báo cáo',
+        question: `Before submitting the final report, the team must review every [____] carefully.`,
+        hint_vi: `Cần danh từ phù hợp với nghĩa "${meaningVi}"`,
+        options: [nWord, vWord !== nWord ? vWord : `${target}ize`, adjWord, advWord],
+        correct_index: 0,
+        explanation: `Sau lượng từ "every" bắt buộc phải dùng Danh từ (${nWord}); các phương án khác là Động từ/Tính từ/Trạng từ dễ chọn nhầm nếu không xét vị trí ngữ pháp.`
+      },
+      {
+        type_label: 'Bẫy Tính từ vs Trạng từ',
+        context_label: 'Đánh giá công việc',
+        question: `Our advisor gave us a very [____] breakdown of the next milestone.`,
+        hint_vi: 'Cần từ bổ nghĩa cho danh từ "breakdown"',
+        options: [adjWord, advWord, nWord !== adjWord ? nWord : `${target}tion`, `${vWord}ing`],
+        correct_index: 0,
+        explanation: `Đứng giữa "a very" và danh từ "breakdown" phải là Tính từ (${adjWord}), không dùng Trạng từ (-ly) hay Danh từ.`
+      },
+      {
+        type_label: 'Bẫy Trạng từ vs Tính từ',
+        context_label: 'Giao tiếp thực tế',
+        question: `She explained the complicated timeline [____], so everyone understood immediately.`,
+        hint_vi: 'Mô tả cách thức hành động "explained"',
+        options: [advWord, adjWord, nWord !== advWord ? nWord : `${target}ment`, vWord],
+        correct_index: 0,
+        explanation: `Bổ nghĩa cho động từ thường "explained" (ở cuối mệnh đề) cần dùng Trạng từ (${advWord}), tránh bẫy chọn Tính từ.`
+      },
+      {
+        type_label: 'Bẫy Giới từ & Cấu trúc Chunk',
+        context_label: 'Email trao đổi',
+        question: `Which sentence applies this word family naturally and accurately?`,
+        hint_vi: meaningVi,
+        options: [
+          `We need to focus closely on ${nWord} before making a final decision.`,
+          `We need to focus closely about ${nWord} before make a final decision.`,
+          `We need to focus closely on ${adjWord} before making a final decision.`,
+          `We need to focusing closely on ${advWord} before making a decision.`
+        ],
+        correct_index: 0,
+        explanation: `Động từ "focus" đi với giới từ "on" + Danh từ (${nWord}), và sau "before" phải dùng V-ing ("making").`
+      }
+    ],
     ex2_meaning: {
       target_word: target,
       correct_meaning: vocabItem.meaning || '',
@@ -6700,15 +6866,15 @@ function buildOfflinePracticeData(vocabItem) {
     },
     ex3a_tree_drill: {
       target_branch: 'Danh từ / Động từ',
-      sentence: `The successful application of [____ (${target})] helped the team finish early.`,
-      correct_form: target,
-      why: 'Chia đúng từ loại theo vị trí ngữ pháp trong câu.'
+      sentence: `The successful use of [____ (${target})] helped the team finish early.`,
+      correct_form: nWord,
+      why: 'Sau giới từ "of" cần Danh từ.'
     },
     ex3b_tree_drill: {
       target_branch: 'Tính từ / Trạng từ',
       sentence: `They approached the real-world problem [____ (${target})] and solved it fast.`,
-      correct_form: target,
-      why: 'Chia đúng từ loại bổ nghĩa cho động từ/danh từ.'
+      correct_form: advWord,
+      why: 'Bổ nghĩa cho động từ "approached" cần Trạng từ.'
     }
   };
 }
@@ -6725,35 +6891,37 @@ async function openVocabPracticeModal(vocabItem, inQueue = false) {
   const curStage = Math.min(5, Math.max(0, parseInt(vocabItem.srsStage ?? 0, 10) || 0));
   const curTier = getSrsTier(curStage);
   $('practiceWordTitle').innerHTML = `${isChunk ? '🧩 ' : ''}${escapeHtml(displayTitle)} <span class="sp-srs-badge srs-tier-${curStage}" style="font-size:12px; vertical-align:middle; margin-left:6px;">${curTier.icon} Cấp ${curStage}: ${curTier.name}</span>`;
-  $('practiceWordIpa').textContent = isChunk ? 'Kho Chunk Thực Chiến • Ứng dụng cụm dài ngoài đời' : (vocabItem.ipa ? `${vocabItem.ipa} • ${vocabItem.pos}` : vocabItem.pos);
+  $('practiceWordIpa').textContent = isChunk ? 'Kho Chunk Thực Chiến • Trắc nghiệm bẫy Loại từ & Giới từ' : (vocabItem.ipa ? `${vocabItem.ipa} • ${vocabItem.pos}` : vocabItem.pos);
   $('practiceModalBody').innerHTML = `
     <div style="text-align:center; padding:40px; color:var(--sp-subtext);">
       <div class="sp-dot sp-dot-busy" style="width:16px; height:16px; margin-bottom:12px;"></div>
-      <div style="font-size:15px; color:#fff; font-weight:700;">AI đang thiết kế bài tập ôn theo Chunk thực chiến cho "${escapeHtml(displayTitle)}"...</div>
-      <div style="font-size:12.5px; margin-top:6px;">Tập trung 100% vào cách lắp ghép cụm từ và ứng dụng vào đời sống, công việc thực tế.</div>
+      <div style="font-size:15px; color:#fff; font-weight:700;">AI đang thiết kế câu hỏi Trắc nghiệm bẫy Loại từ &amp; Chunk Vocab Tree cho "${escapeHtml(displayTitle)}"...</div>
+      <div style="font-size:12.5px; margin-top:6px;">Phủ khắp các nhánh họ từ trong Vocab Tree kèm đáp án nhiễu cực dễ sai.</div>
     </div>
   `;
   $('vocabPracticeModal').classList.add('open');
 
   let prompt = '';
   if (isChunk) {
-    prompt = `Bạn là Huấn luyện viên Giao tiếp & Tiếng Anh Thực Chiến theo phương pháp Lexical Approach (học theo Chunk).
-Người học cần ôn tập và làm chủ Chunk / Cụm câu thực tế này:
+    prompt = `Bạn là Huấn luyện viên Giao tiếp & Tiếng Anh Thực Chiến theo phương pháp Lexical Approach & Bẫy Ngữ pháp/Loại từ.
+Người học cần ôn tập Chunk / Cụm câu thực tế này:
 "${displayTitle}" (Nghĩa đã lưu: "${vocabItem.meaning || ''}")
 
-Hãy phân tích Chunk và tạo bộ bài tập tập trung 100% VÀO ỨNG DỤNG THỰC TIỄN (TUYỆT ĐỐI KHÔNG ra bài tập dịch IELTS học thuật khô khan!):
+Hãy phân tích Chunk và tạo bộ BÀI TẬP TRẮC NGHIỆM THỰC CHIẾN (KHÔNG ra bài tập tự điền hay tự viết câu, KHÔNG dịch IELTS):
 1. chunk_blueprint:
    - original_chunk: nguyên văn cụm
-   - reusable_pattern: rút trích khung công thức thay thế được (VD: "apply for a promotion to the position of + [Chức danh]")
+   - reusable_pattern: khung công thức thay thế được (VD: "apply for a promotion to the position of + [Chức danh]")
    - meaning_vi: nghĩa tiếng Việt tự nhiên
-   - core_mechanics: giải thích ngắn vì sao đi với các giới từ / cấu trúc này để không ghép sai
-   - real_life_situations: 2-3 bối cảnh thực tế dùng ngoài đời/công sở (email, phỏng vấn, họp team, giao tiếp...)
+   - core_mechanics: giải thích ngắn vì sao đi với các giới từ / loại từ / cấu trúc này để không ghép sai
+   - real_life_situations: 2-3 bối cảnh thực tế dùng ngoài đời/công sở
    - variations: 3 cụm biến thể thay slot thực tế khác nhau
-2. ex1a_chunk_fill (Bài 1 - Lắp ghép Chunk trong ngữ cảnh thực tế):
-   Tạo 1 đoạn email / hội thoại / tình huống đời sống tự nhiên có chỗ trống [____] khuyết phần cấu trúc chính của Chunk (kèm hint_vi), bắt buộc người học gõ đúng chuỗi Chunk (đúng giới từ).
-3. ex1b_practical_use (Bài 2 - Tự ứng dụng & biến tấu Chunk vào tình huống mới):
-   Đưa ra 1 tình huống công việc hoặc cuộc sống thực tế và yêu cầu học viên tự viết 1 câu tiếng Anh ứng dụng khung Chunk trên (thay đối tượng/thì sao cho tự nhiên nhất).
-4. ex2_meaning (Bài 3 - Phản xạ nghĩa thực tế của Chunk).
+2. mcq_questions (ĐÚNG 4 câu trắc nghiệm A/B/C/D GÂY RẤT DỄ SAI, ĐẶC BIỆT BẪY LOẠI TỪ):
+   - Câu 1 (Bẫy Loại từ trong Chunk): Chỗ trống [____] đặt ngay vị trí dễ nhầm Noun / Verb / Adj / Adv / V-ing bên trong cụm Chunk này; 4 đáp án đều cùng gốc từ nhưng khác từ loại/đuôi từ!
+   - Câu 2 (Bẫy Giới từ & Collocation): 4 đáp án giống hệt nhau về từ chính nhưng gài bẫy giới từ / mạo từ / động từ kết hợp rất dễ dịch nhầm từ tiếng Việt.
+   - Câu 3 (Bẫy Chia dạng / Cấu trúc ngữ pháp trong Chunk): Gài bẫy V-ing vs to-V vs V-ed vs Danh từ sau giới từ/liên từ trong ngữ cảnh thực tế.
+   - Câu 4 (Bẫy Tình huống Thực tế): Đưa tình huống giao tiếp/công việc, 4 lựa chọn là 4 câu hoàn chỉnh trông rất giống nhau nhưng 3 câu chứa bẫy sai loại từ (VD dùng Noun làm Verb, Adj thay Adv) hoặc sai giới từ.
+   ⚠️ Yêu cầu cho options: CHỈ ghi nội dung phương án, KHÔNG tự thêm "A. ", "B. " ở đầu; "correct_index" từ 0-3; "explanation" phải giải thích rõ TẠI SAO đáp án đúng và TẠI SAO 3 đáp án kia sai (chỉ rõ bẫy loại từ/giới từ nào).
+3. ex2_meaning (Phản xạ nghĩa thực tế của Chunk).
 
 Trả về DUY NHẤT JSON hợp lệ (không bọc markdown):
 {
@@ -6761,24 +6929,24 @@ Trả về DUY NHẤT JSON hợp lệ (không bọc markdown):
     "original_chunk": "${displayTitle}",
     "reusable_pattern": "khung mẫu có [slot]",
     "meaning_vi": "nghĩa tiếng Việt chuẩn thực tế",
-    "core_mechanics": "công thức ghép giới từ / ngữ pháp đinh",
+    "core_mechanics": "công thức ghép giới từ / loại từ đinh",
     "real_life_situations": ["tình huống 1", "tình huống 2"],
     "variations": [
       { "en": "biến thể 1", "vi": "nghĩa 1" },
       { "en": "biến thể 2", "vi": "nghĩa 2" }
     ]
   },
-  "ex1a_chunk_fill": {
-    "context_label": "Email công việc / Giao tiếp",
-    "sentence": "câu ngữ cảnh chứa [____]",
-    "hint_vi": "gợi ý ý cần điền bằng tiếng Việt",
-    "correct_chunk": "cụm tiếng Anh đúng cần điền vào chỗ trống",
-    "why": "giải thích cách ghép chunk & giới từ"
-  },
-  "ex1b_practical_use": {
-    "prompt_vi": "hướng dẫn cụ thể để người học tự viết câu thực tế ứng dụng khung chunk",
-    "sample_answer": "câu ví dụ ứng dụng thực tế tự nhiên"
-  },
+  "mcq_questions": [
+    {
+      "type_label": "Bẫy Loại từ trong Chunk",
+      "context_label": "Bối cảnh công việc / giao tiếp",
+      "question": "Câu tiếng Anh thực tế có [____]",
+      "hint_vi": "Gợi ý ý nghĩa ngắn (KHÔNG lộ từ loại)",
+      "options": ["lựa chọn 1", "lựa chọn 2", "lựa chọn 3", "lựa chọn 4"],
+      "correct_index": 0,
+      "explanation": "Giải thích chi tiết đáp án đúng & phân tích bẫy của 3 phương án sai"
+    }
+  ],
   "ex2_meaning": {
     "target_word": "${displayTitle}",
     "correct_meaning": "nghĩa tiếng Việt",
@@ -6786,46 +6954,48 @@ Trả về DUY NHẤT JSON hợp lệ (không bọc markdown):
   }
 }`;
   } else {
-    prompt = `Bạn là Huấn luyện viên Tiếng Anh Thực Chiến theo phương pháp Lexical Chunking & Vocab Tree.
+    prompt = `Bạn là Huấn luyện viên Tiếng Anh Thực Chiến theo phương pháp Lexical Chunking, Vocab Tree & Thiết kế Đề Trắc nghiệm Bẫy Ngữ pháp.
 Người học đang ôn từ: "${displayTitle}" (Nghĩa: ${vocabItem.meaning}).
 
-⚠️ YÊU CẦU QUAN TRỌNG:
-- BỎ HOÀN TOÀN bài tập "Dịch tình huống IELTS" hay dịch câu Việt-Anh khô khan.
-- TẬP TRUNG 100% VÀO ÔN THEO CHUNK VÀ ỨNG DỤNG THỰC TIỄN trong công việc, email, giao tiếp hàng ngày, đồng thời vẫn kiểm tra Vocab Tree (Verb, Noun, Adj, Adv) để đảm bảo nắm vững mọi biến thể họ từ.
+⚠️ YÊU CẦU QUAN TRỌNG #1 — CHUNKS PHẢI PHỦ KHẮP CÁC NHÁNH VOCAB TREE (KHÔNG CHỈ MỖI TỪ GỐC!):
+- Trước hết hãy xây dựng đầy đủ 4 nhánh "vocab_tree" (Verb, Noun, Adjective, Adverb — tìm đúng họ từ có thật trong từ điển; VD với "dissertation": verb "dissertate", noun "dissertation / dissertator", adjective "dissertational", hoặc với "apply": apply / application / applicable / applicably). Nếu một nhánh cực kỳ hiếm trong thực tế, ghi rõ dạng từ điển có thật kèm lưu ý ngắn hoặc biến thể tính/trạng từ họ hàng tự nhiên nhất.
+- Khi tạo 4 "practical_chunks", TUYỆT ĐỐI KHÔNG ĐƯỢC cả 4 chunk chỉ chứa mỗi từ gốc "${displayTitle}"! BẮT BUỘC phân bổ vào CÁC NHÁNH KHÁC NHAU của Vocab Tree (mỗi chunk ghi rõ "branch": "Verb" | "Noun" | "Adj" | "Adv", ưu tiên 3–4 nhánh khác nhau; kết hợp độ dài đa dạng: 1 chunk 2–3 từ, 2 chunk 3–4 từ, 1 chunk 4–6 từ thực chiến).
 
-Hãy tạo JSON bài học gồm:
-1. vocab_tree: root, verb, noun, adjective, adverb (đầy đủ 4 nhánh + nghĩa tiếng Việt).
-2. practical_chunks: đúng 4 Lexical Chunks thực chiến ĐA DẠNG ĐỘ DÀI (KHÔNG chỉ sinh cụm ngắn 2 từ! Phải kết hợp: 1 chunk ngắn 2-3 từ + 2 chunk vừa 3-4 từ + 1 chunk dài 4-6 từ hay nói trong đời sống/công việc chứa từ hoặc họ từ này), mỗi chunk gồm: chunk, pattern (khung thay thế), vi, real_context (khi nào dùng), example.
-3. ex1a_chunk_fill: 1 câu ngữ cảnh giao tiếp / công việc thực tế có [____] khuyết ngay vị trí của 1 Chunk thực chiến 3-5 từ (kèm hint_vi để người học điền đúng chunk và giới từ đi kèm).
-4. ex1b_practical_use: Đưa ra 1 Chunk tiêu biểu vừa học + gợi ý tình huống thực tế (công việc, cuộc sống, trò chuyện...) để người học tự viết 1 câu ứng dụng thực tiễn của riêng mình.
-5. ex2_meaning: Nghĩa tiếng Việt sát thực tế nhất của từ "${displayTitle}".
-6. ex3a_tree_drill & ex3b_tree_drill: 2 câu ngữ cảnh thực tế đời sống/công việc có [____ (từ gốc)] kiểm tra 2 nhánh Vocab Tree khác nhau (1 nhánh Noun/Verb, 1 nhánh Adj/Adv).
+⚠️ YÊU CẦU QUAN TRỌNG #2 — THAY BÀI TẬP VIẾT/ĐIỀN CHUNK BẰNG 4 CÂU TRẮC NGHIỆM GÂY DỄ SAI (ĐẶC BIỆT BẪY LOẠI TỪ):
+- BỎ HOÀN TOÀN bài tự điền chunk và bài tự viết câu, thay bằng 4 câu trắc nghiệm ("mcq_questions") với đáp án nhiễu ĐÁNH LỪA CAO, NHẤT LÀ VỀ LOẠI TỪ (Part of Speech):
+  1. **Câu 1 (Bẫy Loại từ Vocab Tree — Noun vs Verb vs Adj vs Adv)**: Đưa câu ngữ cảnh thực tế có [____]. 4 đáp án PHẢI cùng gốc từ trong Vocab Tree (khác mỗi loại từ/hậu tố hoặc dạng V-ing/V-ed) khiến người đọc lướt rất dễ chọn nhầm nếu không soi kỹ mạo từ/giới từ/động từ đứng kề!
+  2. **Câu 2 (Bẫy Cụm Chunk & Họ từ + Giới từ)**: Dùng nhánh khác trong Vocab Tree (không dùng từ gốc đơn thuần), 4 phương án đều có cấu trúc na ná nhau nhưng 3 phương án sai loại từ đi kèm hoặc sai giới từ theo lối dịch Việt -> Anh.
+  3. **Câu 3 (Bẫy Loại từ nâng cao — Tính từ vs Trạng từ / Danh từ chỉ người vs Vật / Phân từ)**: Cài bẫy tinh vi vào vị trí trước danh từ, sau linking verb, bổ nghĩa động từ, hoặc cụm danh từ ghép trong ngữ cảnh công việc/học thuật.
+  4. **Câu 4 (Bẫy Ngữ cảnh Thực tế — Chọn câu ứng dụng chuẩn)**: Đưa 1 tình huống giao tiếp/công việc/học thuật thực tế, 4 phương án là 4 câu tiếng Anh hoàn chỉnh cực giống nhau, trong đó 3 câu sai ngầm về loại từ (dùng Noun thay Verb, Adj thay Adv, chia sai dạng sau giới từ) hoặc sai collocation.
+- Lưu ý: "options" CHỈ chứa nội dung chuỗi (KHÔNG thêm "A. ", "B. "); "hint_vi" chỉ gợi ý ý nghĩa (TUYỆT ĐỐI không tiết lộ danh từ/động từ/tính từ); "explanation" giải thích rõ vì sao đúng và từng bẫy loại từ/giới từ ở 3 phương án sai.
+
+Ngoài ra vẫn giữ:
+- ex2_meaning: Nghĩa tiếng Việt sát thực tế nhất của từ "${displayTitle}".
+- ex3a_tree_drill & ex3b_tree_drill: 2 câu ngữ cảnh thực tế đời sống/công việc có [____ (từ gốc)] kiểm tra 2 nhánh Vocab Tree khác nhau (1 nhánh Noun/Verb, 1 nhánh Adj/Adv).
 
 Trả về DUY NHẤT JSON hợp lệ (không bọc markdown):
 {
   "vocab_tree": {
-    "root": "từ gốc",
-    "verb": { "word": "động từ", "vi": "nghĩa" },
-    "noun": { "word": "danh từ", "vi": "nghĩa" },
-    "adjective": { "word": "tính từ", "vi": "nghĩa" },
-    "adverb": { "word": "trạng từ", "vi": "nghĩa" }
+    "root": "${displayTitle}",
+    "verb": { "word": "động từ họ hàng", "vi": "nghĩa" },
+    "noun": { "word": "danh từ họ hàng", "vi": "nghĩa" },
+    "adjective": { "word": "tính từ họ hàng", "vi": "nghĩa" },
+    "adverb": { "word": "trạng từ họ hàng", "vi": "nghĩa" }
   },
   "practical_chunks": [
-    { "chunk": "cụm chunk 1", "pattern": "khung mẫu 1", "vi": "nghĩa cụm 1", "real_context": "tình huống công việc/đời sống", "example": "câu ví dụ thực tế" },
-    { "chunk": "cụm chunk 2", "pattern": "khung mẫu 2", "vi": "nghĩa cụm 2", "real_context": "tình huống", "example": "câu ví dụ thực tế" }
+    { "branch": "Verb | Noun | Adj | Adv", "chunk": "cụm chunk dùng đúng nhánh này (2-6 từ)", "pattern": "khung mẫu", "vi": "nghĩa cụm", "real_context": "tình huống công việc/đời sống", "example": "câu ví dụ thực tế" }
   ],
-  "ex1a_chunk_fill": {
-    "context_label": "Tình huống thực tế (Công việc / Đời sống)",
-    "sentence": "câu tiếng Anh thực tế chứa [____]",
-    "hint_vi": "gợi ý ý cần điền bằng tiếng Việt",
-    "correct_chunk": "chunk đúng cần điền vào chỗ trống",
-    "why": "giải thích cách dùng & giới từ"
-  },
-  "ex1b_practical_use": {
-    "target_chunk": "chunk tiêu biểu khuyên dùng",
-    "prompt_vi": "hướng dẫn tình huống thực tế để người học tự viết 1 câu dùng chunk",
-    "sample_answer": "câu ví dụ tự nhiên của người bản xứ"
-  },
+  "mcq_questions": [
+    {
+      "type_label": "Bẫy Loại từ (Vocab Tree)",
+      "context_label": "Công việc / Học thuật / Giao tiếp",
+      "question": "câu tiếng Anh thực tế chứa [____]",
+      "hint_vi": "gợi ý ý nghĩa (không lộ từ loại)",
+      "options": ["phương án 1", "phương án 2", "phương án 3", "phương án 4"],
+      "correct_index": 0,
+      "explanation": "giải thích đúng & chỉ bẫy loại từ của 3 phương án còn lại"
+    }
+  ],
   "ex2_meaning": {
     "target_word": "${displayTitle}",
     "correct_meaning": "nghĩa tiếng Việt chuẩn thực tế",
@@ -6833,13 +7003,13 @@ Trả về DUY NHẤT JSON hợp lệ (không bọc markdown):
   },
   "ex3a_tree_drill": {
     "target_branch": "Noun hoặc Verb",
-    "sentence": "câu thực tế chứa [____ (từ gốc)]",
+    "sentence": "câu thực tế chứa [____ (${displayTitle})]",
     "correct_form": "dạng đúng",
     "why": "giải thích ngữ pháp"
   },
   "ex3b_tree_drill": {
     "target_branch": "Adverb hoặc Adjective",
-    "sentence": "câu thực tế chứa [____ (từ gốc)]",
+    "sentence": "câu thực tế chứa [____ (${displayTitle})]",
     "correct_form": "dạng đúng",
     "why": "giải thích ngữ pháp"
   }
@@ -6946,13 +7116,25 @@ function renderVocabPracticeContent(data, vocabItem) {
     const advInfo = tree.adverb || { word: '—', vi: '' };
 
     const chunksArr = Array.isArray(data.practical_chunks) ? data.practical_chunks : [];
+    const branchStyleMap = {
+      Verb: 'background:rgba(77,171,247,0.16); color:#4dabf7; border:1px solid rgba(77,171,247,0.35);',
+      Noun: 'background:rgba(255,212,59,0.16); color:#ffd43b; border:1px solid rgba(255,212,59,0.35);',
+      Adj: 'background:rgba(105,219,124,0.16); color:#69db7c; border:1px solid rgba(105,219,124,0.35);',
+      Adv: 'background:rgba(255,146,43,0.16); color:#ff922b; border:1px solid rgba(255,146,43,0.35);'
+    };
     const chunksHtml = chunksArr.map((c, idx) => {
       const saved = isChunkSaved(c.chunk || '');
+      const rawBranch = (c.branch || '').trim();
+      const bKey = rawBranch.toLowerCase().startsWith('adj') ? 'Adj'
+        : rawBranch.toLowerCase().startsWith('adv') ? 'Adv'
+        : rawBranch.toLowerCase().startsWith('v') ? 'Verb'
+        : rawBranch.toLowerCase().startsWith('n') ? 'Noun' : rawBranch;
+      const bBadge = bKey ? `<span class="sp-tree-branch-pill" style="${branchStyleMap[bKey] || 'background:rgba(255,255,255,0.1); color:#cbd5e1;'}">${escapeHtml(bKey)}</span>` : '';
       return `
         <div style="background:#181818; border:1px solid rgba(168,85,247,0.28); border-left:3px solid #a855f7; border-radius:8px; padding:10px 12px; margin-bottom:8px;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
             <div>
-              <span style="font-size:14px; font-weight:800; color:#fff;">${escapeHtml(c.chunk || '')}</span>
+              <span style="font-size:14px; font-weight:800; color:#fff;">${escapeHtml(c.chunk || '')}</span>${bBadge}
               ${c.pattern ? `<span style="font-size:11.5px; color:#c084fc; font-family:monospace; margin-left:6px;">(${escapeHtml(c.pattern)})</span>` : ''}
             </div>
             <button type="button" class="sp-pill quick-save-chunk-btn" data-idx="${idx}" style="padding:2px 9px; font-size:11px; border-color:rgba(168,85,247,0.5); color:${saved ? '#fff' : '#d8b4fe'}; background:${saved ? '#a855f7' : 'transparent'}; cursor:pointer;">
@@ -7010,54 +7192,95 @@ function renderVocabPracticeContent(data, vocabItem) {
     `;
   }
 
-  const chunkFill = data.ex1a_chunk_fill || {};
-  const practicalUse = data.ex1b_practical_use || {};
+  const rawMcqs = (Array.isArray(data.mcq_questions) && data.mcq_questions.length > 0)
+    ? data.mcq_questions
+    : (buildOfflinePracticeData(vocabItem).mcq_questions || []);
+
+  const letters = ['A', 'B', 'C', 'D'];
+  const normalizedMcqs = rawMcqs.slice(0, 4).map((q, qi) => {
+    const rawOpts = Array.isArray(q.options) && q.options.length >= 2
+      ? q.options.slice(0, 4).map(o => String(o || '').replace(/^[A-D]\s*[.):\-]\s+/i, '').trim())
+      : ['(Lựa chọn 1)', '(Lựa chọn 2)', '(Lựa chọn 3)', '(Lựa chọn 4)'];
+    const origCorrect = Math.min(rawOpts.length - 1, Math.max(0, parseInt(q.correct_index ?? 0, 10) || 0));
+    const tagged = rawOpts.map((text, idx) => ({ text, isCorrect: idx === origCorrect }));
+    for (let i = tagged.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = tagged[i];
+      tagged[i] = tagged[j];
+      tagged[j] = tmp;
+    }
+    const correctIdx = tagged.findIndex(o => o.isCorrect);
+    return {
+      index: qi,
+      type_label: q.type_label || 'Bẫy Loại từ & Chunk',
+      context_label: q.context_label || 'Thực tế',
+      question: q.question || '',
+      hint_vi: q.hint_vi || '',
+      options: tagged.map(o => o.text),
+      correctIdx: correctIdx >= 0 ? correctIdx : 0,
+      selectedIdx: null,
+      explanation: q.explanation || ''
+    };
+  });
+
   const meaningData = data.ex2_meaning || {};
   const drillA = data.ex3a_tree_drill || { sentence: `The [____ (${displayTitle})] was noted.`, correct_form: '', why: '' };
   const drillB = data.ex3b_tree_drill || { sentence: `They worked [____ (${displayTitle})] on this project.`, correct_form: '', why: '' };
+
+  const mcqsHtml = normalizedMcqs.map((q, qi) => `
+    <div class="sp-mcq-card" data-mcq-card="${qi}">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <span style="font-size:11px; font-weight:800; color:#d8b4fe; background:rgba(168,85,247,0.16); padding:2px 8px; border-radius:10px;">
+            Câu ${qi + 1}/${normalizedMcqs.length} • ${escapeHtml(q.type_label)}
+          </span>
+          ${q.context_label ? `<span style="font-size:11px; color:var(--sp-subtext);">${escapeHtml(q.context_label)}</span>` : ''}
+        </div>
+        <button class="sp-btn-secondary toggle-mcq-exp-btn" data-qidx="${qi}" type="button" style="padding:2px 8px; font-size:11px;">💡 Đáp án</button>
+      </div>
+      <div style="font-size:14px; font-weight:600; color:#fff; line-height:1.5; margin-bottom:4px;">${escapeHtml(q.question)}</div>
+      ${q.hint_vi ? `<div style="font-size:12px; color:var(--sp-orange); margin-bottom:6px;">💡 Gợi ý ý nghĩa: <em>${escapeHtml(q.hint_vi)}</em></div>` : ''}
+      <div class="sp-mcq-opts">
+        ${q.options.map((optText, oi) => `
+          <button type="button" class="sp-mcq-opt" data-qidx="${qi}" data-oidx="${oi}">
+            <span class="sp-mcq-letter">${letters[oi] || String(oi + 1)}</span>
+            <span style="flex:1;">${escapeHtml(optText)}</span>
+          </button>
+        `).join('')}
+      </div>
+      <div id="mcqExp_${qi}" style="display:none; margin-top:9px; font-size:12.5px; background:rgba(255,255,255,0.04); padding:9px 11px; border-radius:6px; color:var(--sp-subtext); border-left:3px solid var(--sp-green);">
+        <div><strong style="color:var(--sp-green);">Đáp án đúng (${letters[q.correctIdx] || 'A'}):</strong> <span style="color:#fff; font-weight:700;">"${escapeHtml(q.options[q.correctIdx] || '')}"</span></div>
+        ${q.explanation ? `<div style="margin-top:4px; line-height:1.45;">🔎 ${escapeHtml(q.explanation)}</div>` : ''}
+      </div>
+    </div>
+  `).join('');
 
   $('practiceModalBody').innerHTML = `
     ${queueBarHtml}
     ${offlineNoticeHtml}
     ${overviewHtml}
 
-    <!-- Bài 1: Lắp ghép Chunk theo ngữ cảnh thực tế -->
-    <div class="sp-deep-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px;">
-        <span style="font-size:12px; font-weight:800; color:#c084fc; text-transform:uppercase;">
-          1. Khớp Chunk vào Ngữ cảnh Thực tế ${chunkFill.context_label ? `(${escapeHtml(chunkFill.context_label)})` : ''}
-        </span>
-        <button class="sp-btn-secondary" id="toggleHint1Btn" type="button" style="padding:2px 8px; font-size:11px;">💡 Đáp án</button>
+    <!-- Bài 1: Trắc nghiệm Thực chiến (Bẫy Loại từ & Chunk Vocab Tree) -->
+    <div class="sp-deep-card" style="border:1px solid rgba(168,85,247,0.35);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+        <div>
+          <span style="font-size:12px; font-weight:800; color:#c084fc; text-transform:uppercase;">
+            1. Trắc nghiệm Thực chiến &amp; Bẫy Loại từ (${normalizedMcqs.length} câu)
+          </span>
+          <div style="font-size:11.5px; color:var(--sp-subtext); margin-top:2px;">
+            Cẩn thận các đáp án nhiễu gần giống nhau — soi kỹ loại từ (Noun/Verb/Adj/Adv), giới từ &amp; ngữ cảnh!
+          </div>
+        </div>
+        <button class="sp-btn-secondary" id="toggleAllMcqAnsBtn" type="button" style="padding:3px 10px; font-size:11px;">💡 Hiện tất cả đáp án</button>
       </div>
-      <div style="font-size:14.5px; font-weight:600; color:#fff; margin-bottom:6px; line-height:1.5;">"${escapeHtml(chunkFill.sentence || '')}"</div>
-      ${chunkFill.hint_vi ? `<div style="font-size:12px; color:var(--sp-orange); margin-bottom:8px;">💡 Gợi ý ý cần điền: <em>${escapeHtml(chunkFill.hint_vi)}</em></div>` : ''}
-      <input type="text" id="practiceInput1a" style="width:100%; padding:9px 12px; border-radius:6px; border:1px solid var(--sp-border); background:#121212; color:#fff; font-size:13.5px; outline:none;" placeholder="Điền đúng chuỗi Chunk vào chỗ [____]...">
-      <div id="hint1Box" style="display:none; margin-top:8px; font-size:12.5px; background:rgba(255,255,255,0.04); padding:8px 10px; border-radius:6px; color:var(--sp-subtext);">
-        <strong style="color:var(--sp-green);">Chunk chuẩn:</strong> "${escapeHtml(chunkFill.correct_chunk || '')}" ${chunkFill.why ? `— ${escapeHtml(chunkFill.why)}` : ''}
-      </div>
+      ${mcqsHtml}
     </div>
 
-    <!-- Bài 2: Tự ứng dụng Chunk vào tình huống thực tế của riêng bạn -->
-    <div class="sp-deep-card" style="border:1px solid rgba(29,185,84,0.3);">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px;">
-        <span style="font-size:12px; font-weight:800; color:var(--sp-green); text-transform:uppercase;">
-          2. Ứng dụng Thực tiễn (Tự dùng Chunk cho tình huống thật của bạn)
-        </span>
-        <button class="sp-btn-secondary" id="toggleHint1bBtn" type="button" style="padding:2px 8px; font-size:11px;">💡 Câu mẫu</button>
-      </div>
-      ${practicalUse.target_chunk ? `<div style="font-size:12px; color:#d8b4fe; margin-bottom:6px;">🧩 Chunk áp dụng: <strong>"${escapeHtml(practicalUse.target_chunk)}"</strong></div>` : ''}
-      <div style="font-size:14px; font-weight:600; color:#fff; margin-bottom:8px; line-height:1.5;">${escapeHtml(practicalUse.prompt_vi || `Hãy tự viết 1 câu tiếng Anh thực tế nói về công việc hoặc cuộc sống hàng ngày có ứng dụng "${displayTitle}".`)}</div>
-      <textarea id="practiceInput1b" style="width:100%; min-height:70px; padding:9px 12px; border-radius:6px; border:1px solid var(--sp-border); background:#121212; color:#fff; font-size:13.5px; outline:none; resize:vertical;" placeholder="Viết 1 câu tự nhiên nói về công việc/đời sống thật có dùng chunk này..."></textarea>
-      <div id="hint1bBox" style="display:none; margin-top:8px; font-size:12.5px; background:rgba(255,255,255,0.04); padding:8px 10px; border-radius:6px; color:var(--sp-subtext);">
-        <strong style="color:var(--sp-green);">Ví dụ thực tế tham khảo:</strong> "${escapeHtml(practicalUse.sample_answer || '')}"
-      </div>
-    </div>
-
-    <!-- Bài 3: Phản xạ nghĩa thực tế -->
+    <!-- Bài 2: Phản xạ nghĩa thực tế -->
     <div class="sp-deep-card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
         <span style="font-size:12px; font-weight:800; color:var(--sp-orange); text-transform:uppercase;">
-          3. Phản xạ nghĩa tiếng Việt nhanh
+          2. Phản xạ nghĩa tiếng Việt nhanh
         </span>
         <button class="sp-btn-secondary" id="toggleHint2Btn" type="button" style="padding:2px 8px; font-size:11px;">💡 Gợi ý</button>
       </div>
@@ -7071,11 +7294,11 @@ function renderVocabPracticeContent(data, vocabItem) {
     </div>
 
     ${!isChunk ? `
-    <!-- Bài 4 (cho Từ đơn): Thử thách Vocab Tree Đa nhánh -->
+    <!-- Bài 3 (cho Từ đơn): Thử thách Vocab Tree Đa nhánh -->
     <div class="sp-deep-card" style="border:1px solid rgba(77, 171, 247, 0.25);">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <span style="font-size:12px; font-weight:800; color:#4dabf7; text-transform:uppercase;">
-          4. Kiểm tra Vocab Tree (Chia đúng họ từ trong ngữ cảnh)
+          3. Kiểm tra Vocab Tree (Chia đúng họ từ trong ngữ cảnh)
         </span>
         <button class="sp-btn-secondary" id="toggleHint3Btn" type="button" style="padding:2px 8px; font-size:11px;">💡 Gợi ý</button>
       </div>
@@ -7115,16 +7338,49 @@ function renderVocabPracticeContent(data, vocabItem) {
       </div>
 
       <button class="sp-pill green" id="aiEvaluatePracticeBtn" type="button" style="width:100%; padding:12px; font-size:14.5px; font-weight:800; justify-content:center; display:flex; align-items:center; gap:8px; cursor:pointer;">
-        <span>🤖</span> ${isChunk ? 'Chấm Điểm Ứng Dụng Chunk Thực Chiến' : 'Nộp Bài Đánh Giá Chunk & Vocab Tree'}
+        <span>🤖</span> ${isChunk ? 'Nộp Bài Trắc Nghiệm &amp; Nâng Cấp SRS' : 'Nộp Bài Đánh Giá Trắc Nghiệm &amp; Vocab Tree'}
       </button>
 
       <div id="aiPracticeReportContainer" style="display:none;"></div>
     </div>
   `;
 
-  // Bind hints
-  if ($('toggleHint1Btn')) $('toggleHint1Btn').onclick = () => { const b = $('hint1Box'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; };
-  if ($('toggleHint1bBtn')) $('toggleHint1bBtn').onclick = () => { const b = $('hint1bBox'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; };
+  // Bind MCQ selections
+  $('practiceModalBody').querySelectorAll('.sp-mcq-opt').forEach(optBtn => {
+    optBtn.onclick = () => {
+      const qi = parseInt(optBtn.dataset.qidx, 10);
+      const oi = parseInt(optBtn.dataset.oidx, 10);
+      if (isNaN(qi) || isNaN(oi) || !normalizedMcqs[qi]) return;
+      normalizedMcqs[qi].selectedIdx = oi;
+      const card = $('practiceModalBody').querySelector(`[data-mcq-card="${qi}"]`);
+      if (card) {
+        card.querySelectorAll('.sp-mcq-opt').forEach(b => b.classList.remove('selected', 'is-correct', 'is-wrong'));
+      }
+      optBtn.classList.add('selected');
+    };
+  });
+
+  // Bind MCQ explanations
+  $('practiceModalBody').querySelectorAll('.toggle-mcq-exp-btn').forEach(btn => {
+    btn.onclick = () => {
+      const qi = btn.dataset.qidx;
+      const b = $(`mcqExp_${qi}`);
+      if (b) b.style.display = b.style.display === 'none' ? 'block' : 'none';
+    };
+  });
+  let allMcqShown = false;
+  if ($('toggleAllMcqAnsBtn')) {
+    $('toggleAllMcqAnsBtn').onclick = () => {
+      allMcqShown = !allMcqShown;
+      normalizedMcqs.forEach((_, qi) => {
+        const b = $(`mcqExp_${qi}`);
+        if (b) b.style.display = allMcqShown ? 'block' : 'none';
+      });
+      $('toggleAllMcqAnsBtn').textContent = allMcqShown ? '🙈 Ẩn tất cả đáp án' : '💡 Hiện tất cả đáp án';
+    };
+  }
+
+  // Bind hints for Bài 2 & Bài 3
   if ($('toggleHint2Btn')) $('toggleHint2Btn').onclick = () => { const b = $('hint2Box'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; };
   if ($('toggleHint3Btn')) $('toggleHint3Btn').onclick = () => { const b = $('hint3Box'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; };
 
@@ -7148,26 +7404,67 @@ function renderVocabPracticeContent(data, vocabItem) {
 
   // Bind AI Evaluation
   $('aiEvaluatePracticeBtn').onclick = async () => {
-    const ans1a = ($('practiceInput1a')?.value || '').trim();
-    const ans1b = ($('practiceInput1b')?.value || '').trim();
     const ans2 = ($('practiceInput2')?.value || '').trim();
     const ans3a = ($('practiceInput3a')?.value || '').trim();
     const ans3b = ($('practiceInput3b')?.value || '').trim();
 
-    if (!ans1a && !ans1b && !ans2 && !ans3a && !ans3b) {
-      return alert('Vui lòng làm ít nhất 1 phần bài tập phía trên để chấm điểm và nâng cấp SRS!');
+    const answeredMcqCount = normalizedMcqs.filter(q => q.selectedIdx !== null).length;
+    if (answeredMcqCount === 0 && !ans2 && !ans3a && !ans3b) {
+      return alert('Vui lòng chọn ít nhất 1 câu trắc nghiệm hoặc trả lời bài tập phía trên để chấm điểm!');
     }
+
+    // Highlight MCQ results immediately & reveal explanations
+    let correctCount = 0;
+    const details = normalizedMcqs.map((q, qi) => {
+      const isAnswered = q.selectedIdx !== null;
+      const isCorrect = isAnswered && q.selectedIdx === q.correctIdx;
+      if (isCorrect) correctCount++;
+
+      const card = $('practiceModalBody').querySelector(`[data-mcq-card="${qi}"]`);
+      if (card) {
+        card.querySelectorAll('.sp-mcq-opt').forEach(btn => {
+          const oi = parseInt(btn.dataset.oidx, 10);
+          btn.classList.remove('selected', 'is-correct', 'is-wrong');
+          if (oi === q.correctIdx) btn.classList.add('is-correct');
+          else if (isAnswered && oi === q.selectedIdx) btn.classList.add('is-wrong');
+        });
+      }
+      const expBox = $(`mcqExp_${qi}`);
+      if (expBox) expBox.style.display = 'block';
+
+      return {
+        index: qi + 1,
+        type_label: q.type_label,
+        question: q.question,
+        selectedText: isAnswered ? (q.options[q.selectedIdx] || '') : '(Chưa chọn)',
+        correctText: q.options[q.correctIdx] || '',
+        isCorrect,
+        isAnswered
+      };
+    });
+
+    const totalMcqs = normalizedMcqs.length || 1;
+    const maxMcqScore = isChunk ? 80 : 48;
+    const scoreMcq = Math.round((correctCount / totalMcqs) * maxMcqScore);
+    const mcqSummary = {
+      total: normalizedMcqs.length,
+      answered: answeredMcqCount,
+      correctCount,
+      maxMcqScore,
+      scoreMcq,
+      details
+    };
 
     const btn = $('aiEvaluatePracticeBtn');
     btn.disabled = true;
-    btn.innerHTML = `<span class="sp-dot sp-dot-busy" style="display:inline-block; margin-right:6px;"></span> ⏳ AI đang đánh giá khả năng ứng dụng thực tế...`;
+    btn.innerHTML = `<span class="sp-dot sp-dot-busy" style="display:inline-block; margin-right:6px;"></span> ⏳ Đang chấm điểm Trắc nghiệm &amp; Vocab Tree...`;
 
     try {
-      const evalResult = await evaluateVocabPracticeWithAi(vocabItem, data, ans1a, ans1b, ans2, ans3a, ans3b);
+      const evalResult = await evaluateVocabPracticeWithAi(vocabItem, data, mcqSummary, ans2, ans3a, ans3b);
       displayAiEvaluationResult(vocabItem, evalResult, data);
     } catch (err) {
       console.warn('AI evaluation error, using fallback:', err);
-      const fallbackResult = localEvaluateVocabPractice(vocabItem, data, ans1a, ans1b, ans2, ans3a, ans3b);
+      const fallbackResult = localEvaluateVocabPractice(vocabItem, data, mcqSummary, ans2, ans3a, ans3b);
       displayAiEvaluationResult(vocabItem, fallbackResult, data);
     } finally {
       btn.disabled = false;
@@ -7176,16 +7473,19 @@ function renderVocabPracticeContent(data, vocabItem) {
   };
 }
 
-async function evaluateVocabPracticeWithAi(vocabItem, data, ans1a, ans1b, ans2, ans3a, ans3b) {
+async function evaluateVocabPracticeWithAi(vocabItem, data, mcqSummary, ans2, ans3a, ans3b) {
   const isChunk = !!vocabItem.isChunk;
   const displayTitle = vocabItem.phrase || vocabItem.word || '';
   const currentStage = Math.min(5, Math.max(0, parseInt(vocabItem.srsStage ?? 0, 10) || 0));
   const maxPossibleNextStage = Math.min(5, currentStage + 1);
-  const chunkFill = data.ex1a_chunk_fill || {};
-  const practicalUse = data.ex1b_practical_use || {};
   const correctMeaning = data.ex2_meaning?.correct_meaning || vocabItem.meaning || '';
   const drillA = data.ex3a_tree_drill || {};
   const drillB = data.ex3b_tree_drill || {};
+  const maxEx2 = isChunk ? 20 : 12;
+
+  const mcqLines = (mcqSummary.details || []).map(d =>
+    `  + Câu ${d.index} (${d.type_label}): ${d.isCorrect ? 'ĐÚNG' : 'SAI'} | Chọn: "${d.selectedText}" | Đúng: "${d.correctText}"`
+  ).join('\n');
 
   const evalPrompt = isChunk ? `Bạn là Huấn luyện viên Giao tiếp & Ứng dụng Chunk thực chiến.
 Học viên đang ôn tập Chunk: "${displayTitle}" (Nghĩa: ${correctMeaning}).
@@ -7193,49 +7493,36 @@ Học viên đang ôn tập Chunk: "${displayTitle}" (Nghĩa: ${correctMeaning})
 ⚠️ NGUYÊN TẮC SRS KHÔNG NHẢY CÓC BẬC:
 - Hiện tại đang ở CẤP ${currentStage}. Phiên này CHỈ ĐƯỢC TĂNG TỐI ĐA +1 BẬC (lên Cấp ${maxPossibleNextStage}).
 
-Dữ liệu bài làm:
-1. Bài 1 (Khớp Chunk vào ngữ cảnh thực tế - 35đ):
-- Câu đề: "${chunkFill.sentence || ''}"
-- Học viên điền: "${ans1a || '(Chưa làm)'}"
-- Đáp án đúng: "${chunkFill.correct_chunk || ''}"
-
-2. Bài 2 (Tự viết câu ứng dụng thực tiễn với Chunk - 40đ):
-- Yêu cầu: "${practicalUse.prompt_vi || ''}"
-- Học viên viết: "${ans1b || '(Chưa làm)'}"
-
-3. Bài 3 (Phản xạ nghĩa thực tế - 25đ):
+Kết quả bài làm:
+1. Trắc nghiệm Bẫy Loại từ & Giới từ (Đã chấm chuẩn: ${mcqSummary.scoreMcq}/${mcqSummary.maxMcqScore}đ — Đúng ${mcqSummary.correctCount}/${mcqSummary.total} câu):
+${mcqLines}
+2. Phản xạ nghĩa thực tế (Tối đa ${maxEx2}đ):
 - Nghĩa chuẩn: "${correctMeaning}"
 - Học viên trả lời: "${ans2 || '(Chưa làm)'}"
 
 Trả về DUY NHẤT JSON hợp lệ (không markdown):
 {
-  "score": 85,
-  "summary_feedback": "Nhận xét ngắn gọn khả năng ứng dụng Chunk này vào công việc/đời sống thực tế.",
-  "ex1a_analysis": { "score": 30, "max_score": 35, "critique": "Nhận xét khớp chunk & giới từ" },
-  "ex1b_analysis": { "score": 35, "max_score": 40, "critique": "Nhận xét câu ứng dụng thực tế", "improved_version": "Câu nâng cấp tự nhiên hơn nếu cần" },
-  "ex2_analysis": { "score": 20, "max_score": 25, "critique": "Nhận xét nghĩa" },
-  "advice": "Mẹo nhớ nhanh để bật ra Chunk này tự nhiên khi nói/viết."
+  "summary_feedback": "Nhận xét ngắn gọn dựa trên các câu trắc nghiệm sai/đúng & khả năng nắm nghĩa Chunk này.",
+  "mcq_critique": "Nhận xét ngắn những bẫy loại từ/giới từ học viên đã vượt qua hoặc mắc phải.",
+  "ex2_analysis": { "score": 18, "max_score": ${maxEx2}, "critique": "Nhận xét nghĩa" },
+  "advice": "Mẹo nhớ nhanh để không dính bẫy loại từ/giới từ với Chunk này."
 }` : `Bạn là Huấn luyện viên Từ vựng Thực Chiến & Chuyên gia Vocab Tree.
 Học viên đang ôn tập từ: "${displayTitle}" (Nghĩa: ${correctMeaning}).
 
 ⚠️ NGUYÊN TẮC SRS KHÔNG NHẢY CÓC BẬC:
 - Từ này hiện ở CẤP ${currentStage}. Phiên này CHỈ ĐƯỢC TĂNG TỐI ĐA +1 BẬC (lên Cấp ${maxPossibleNextStage}).
 
-⚠️ NGUYÊN TẮC VOCAB TREE:
-Nếu học viên làm sai nhánh Vocab Tree (Bài 4A hoặc Bài 4B), điểm tổng KHÔNG ĐƯỢC VƯỢT QUÁ 64 ĐIỂM.
-
 Dữ liệu bài làm:
-1. Bài 1 (Khớp Chunk thực tế - 20đ): Câu "${chunkFill.sentence || ''}" | Điền: "${ans1a || '(Chưa làm)'}" | Chuẩn: "${chunkFill.correct_chunk || ''}"
-2. Bài 2 (Tự đặt câu ứng dụng thực tiễn với Chunk - 25đ): Yêu cầu "${practicalUse.prompt_vi || ''}" | Viết: "${ans1b || '(Chưa làm)'}"
-3. Bài 3 (Phản xạ nghĩa nhanh - 15đ): Nghĩa chuẩn "${correctMeaning}" | Trả lời: "${ans2 || '(Chưa làm)'}"
-4. Bài 4A (Vocab Tree ${drillA.target_branch || 'A'} - 20đ): "${drillA.sentence || ''}" | Điền: "${ans3a || '(Chưa làm)'}" | Đúng: "${drillA.correct_form || ''}"
-5. Bài 4B (Vocab Tree ${drillB.target_branch || 'B'} - 20đ): "${drillB.sentence || ''}" | Điền: "${ans3b || '(Chưa làm)'}" | Đúng: "${drillB.correct_form || ''}"
+1. Bài 1 — Trắc nghiệm Thực chiến & Bẫy Loại từ (Đã chấm chuẩn: ${mcqSummary.scoreMcq}/${mcqSummary.maxMcqScore}đ — Đúng ${mcqSummary.correctCount}/${mcqSummary.total} câu):
+${mcqLines}
+2. Bài 2 — Phản xạ nghĩa nhanh (Tối đa ${maxEx2}đ): Nghĩa chuẩn "${correctMeaning}" | Trả lời: "${ans2 || '(Chưa làm)'}"
+3. Bài 3A — Vocab Tree ${drillA.target_branch || 'A'} (Tối đa 20đ): "${drillA.sentence || ''}" | Điền: "${ans3a || '(Chưa làm)'}" | Đúng: "${drillA.correct_form || ''}"
+4. Bài 3B — Vocab Tree ${drillB.target_branch || 'B'} (Tối đa 20đ): "${drillB.sentence || ''}" | Điền: "${ans3b || '(Chưa làm)'}" | Đúng: "${drillB.correct_form || ''}"
 
 Trả về DUY NHẤT JSON hợp lệ (không markdown):
 {
-  "score": 85,
-  "tree_mastered": true,
-  "summary_feedback": "Nhận xét tổng quan khả năng ứng dụng theo Chunk & độ chắc Vocab Tree.",
+  "summary_feedback": "Nhận xét tổng quan về khả năng phân biệt loại từ trong trắc nghiệm & độ chắc Vocab Tree.",
+  "mcq_critique": "Chỉ ra cụ thể câu bẫy loại từ hoặc giới từ nào học viên làm tốt hoặc bị sập bẫy.",
   "vocab_tree_analysis": {
     "tree_score": 85,
     "branches": {
@@ -7245,61 +7532,49 @@ Trả về DUY NHẤT JSON hợp lệ (không markdown):
       "adverb": { "status": "mastered", "comment": "OK" }
     }
   },
-  "ex1a_analysis": { "score": 18, "max_score": 20, "critique": "Nhận xét khớp chunk" },
-  "ex1b_analysis": { "score": 22, "max_score": 25, "critique": "Nhận xét câu thực tế", "improved_version": "Câu tự nhiên hơn nếu cần" },
-  "ex2_analysis": { "score": 15, "max_score": 15, "critique": "Nhận xét nghĩa" },
-  "ex3a_analysis": { "score": 15, "max_score": 20, "critique": "Nhận xét nhánh A" },
-  "ex3b_analysis": { "score": 15, "max_score": 20, "critique": "Nhận xét nhánh B" },
-  "advice": "Mẹo ghi nhớ và áp dụng ngoài thực tế."
+  "ex2_analysis": { "score": 10, "max_score": ${maxEx2}, "critique": "Nhận xét nghĩa" },
+  "ex3a_analysis": { "score": 18, "max_score": 20, "critique": "Nhận xét nhánh A" },
+  "ex3b_analysis": { "score": 18, "max_score": 20, "critique": "Nhận xét nhánh B" },
+  "advice": "Mẹo phân biệt loại từ và áp dụng ngoài thực tế."
 }`;
 
-  return await callGeminiApiWithFallback(evalPrompt, 'Chỉ trả về JSON hợp lệ.');
+  const aiRes = await callGeminiApiWithFallback(evalPrompt, 'Chỉ trả về JSON hợp lệ.');
+  const score2 = Math.min(maxEx2, Math.max(0, Math.round(aiRes?.ex2_analysis?.score ?? (ans2 ? maxEx2 * 0.7 : 0))));
+  const score3a = isChunk ? 0 : Math.min(20, Math.max(0, Math.round(aiRes?.ex3a_analysis?.score ?? 0)));
+  const score3b = isChunk ? 0 : Math.min(20, Math.max(0, Math.round(aiRes?.ex3b_analysis?.score ?? 0)));
+  let totalScore = Math.min(100, mcqSummary.scoreMcq + score2 + score3a + score3b);
+
+  if (!isChunk && (score3a < 14 || score3b < 14 || mcqSummary.correctCount < Math.ceil(mcqSummary.total * 0.5)) && totalScore > 64) {
+    totalScore = 64;
+  }
+
+  return {
+    ...aiRes,
+    score: totalScore,
+    mcq_analysis: {
+      score: mcqSummary.scoreMcq,
+      max_score: mcqSummary.maxMcqScore,
+      correct_count: mcqSummary.correctCount,
+      total: mcqSummary.total,
+      critique: aiRes?.mcq_critique || `Trả lời đúng ${mcqSummary.correctCount}/${mcqSummary.total} câu trắc nghiệm.`
+    },
+    ex2_analysis: {
+      score: score2,
+      max_score: maxEx2,
+      critique: aiRes?.ex2_analysis?.critique || ''
+    },
+    ex3a_analysis: isChunk ? undefined : { score: score3a, max_score: 20, critique: aiRes?.ex3a_analysis?.critique || '' },
+    ex3b_analysis: isChunk ? undefined : { score: score3b, max_score: 20, critique: aiRes?.ex3b_analysis?.critique || '' }
+  };
 }
 
-function localEvaluateVocabPractice(vocabItem, data, ans1a, ans1b, ans2, ans3a, ans3b) {
+function localEvaluateVocabPractice(vocabItem, data, mcqSummary, ans2, ans3a, ans3b) {
   const isChunk = !!vocabItem.isChunk;
-  const displayTitle = (vocabItem.phrase || vocabItem.word || '').toLowerCase();
-  const chunkFill = data.ex1a_chunk_fill || {};
-  const expectedChunk = (chunkFill.correct_chunk || displayTitle).toLowerCase().trim();
   const correctMeaning = (data.ex2_meaning?.correct_meaning || vocabItem.meaning || '').toLowerCase();
+  const max2 = isChunk ? 20 : 12;
 
-  let score1a = 0, score1b = 0, score2 = 0, score3a = 0, score3b = 0;
-  let c1a = '', c1b = '', c2 = '', c3a = '', c3b = '';
-
-  const max1a = isChunk ? 35 : 20;
-  const max1b = isChunk ? 40 : 25;
-  const max2 = isChunk ? 25 : 15;
-
-  if (ans1a) {
-    const a1a = ans1a.toLowerCase().trim();
-    if (a1a === expectedChunk || a1a.includes(expectedChunk) || expectedChunk.includes(a1a)) {
-      score1a = max1a;
-      c1a = `Chính xác! Đã khớp đúng cụm "${chunkFill.correct_chunk || displayTitle}".`;
-    } else {
-      score1a = Math.round(max1a * 0.45);
-      c1a = `Cần chú ý giới từ & trật tự từ. Gợi ý chuẩn: "${chunkFill.correct_chunk || displayTitle}".`;
-    }
-  } else {
-    c1a = `Chưa hoàn thành phần khớp chunk (0/${max1a}đ).`;
-  }
-
-  if (ans1b) {
-    const words = ans1b.trim().split(/\s+/);
-    const hasCore = words.length >= 4;
-    const usesWord = ans1b.toLowerCase().includes(displayTitle.split(/\s+/)[0]);
-    if (hasCore && usesWord) {
-      score1b = max1b;
-      c1b = 'Câu ứng dụng thực tế rõ ràng, đúng ngữ cảnh!';
-    } else if (hasCore) {
-      score1b = Math.round(max1b * 0.65);
-      c1b = 'Đã viết câu hoàn chỉnh, chú ý gắn sát hơn vào khung chunk vừa học.';
-    } else {
-      score1b = Math.round(max1b * 0.35);
-      c1b = 'Câu hơi ngắn, hãy viết đầy đủ chủ ngữ + vị ngữ theo tình huống thực tế.';
-    }
-  } else {
-    c1b = `Chưa viết câu ứng dụng thực tế (0/${max1b}đ).`;
-  }
+  let score2 = 0, score3a = 0, score3b = 0;
+  let c2 = '', c3a = '', c3b = '';
 
   if (ans2) {
     const a2 = ans2.toLowerCase().trim();
@@ -7317,9 +7592,14 @@ function localEvaluateVocabPractice(vocabItem, data, ans1a, ans1b, ans2, ans3a, 
     c2 = `Chưa điền nghĩa tiếng Việt (0/${max2}đ).`;
   }
 
+  const wrongMcqs = (mcqSummary.details || []).filter(d => !d.isCorrect);
+  const mcqCritique = wrongMcqs.length === 0
+    ? `Xuất sắc! Vượt qua toàn bộ ${mcqSummary.total}/${mcqSummary.total} câu bẫy loại từ & Chunk.`
+    : `Đúng ${mcqSummary.correctCount}/${mcqSummary.total} câu. Cần xem lại giải thích bẫy loại từ/giới từ ở câu ${wrongMcqs.map(d => d.index).join(', ')}.`;
+
   let totalScore = 0;
   if (isChunk) {
-    totalScore = Math.min(100, score1a + score1b + score2);
+    totalScore = Math.min(100, mcqSummary.scoreMcq + score2);
   } else {
     const drillA = data.ex3a_tree_drill || {};
     const drillB = data.ex3b_tree_drill || {};
@@ -7336,8 +7616,8 @@ function localEvaluateVocabPractice(vocabItem, data, ans1a, ans1b, ans2, ans3a, 
       else { score3b = 6; c3b = `Chưa đúng. Đáp án: "${cFormB}".`; }
     } else { c3b = 'Chưa làm nhánh này (0/20đ).'; }
 
-    totalScore = Math.min(100, score1a + score1b + score2 + score3a + score3b);
-    if ((score3a < 15 || score3b < 15) && totalScore > 64) {
+    totalScore = Math.min(100, mcqSummary.scoreMcq + score2 + score3a + score3b);
+    if ((score3a < 15 || score3b < 15 || mcqSummary.correctCount < Math.ceil(mcqSummary.total * 0.5)) && totalScore > 64) {
       totalScore = 64;
     }
   }
@@ -7350,13 +7630,18 @@ function localEvaluateVocabPractice(vocabItem, data, ans1a, ans1b, ans2, ans3a, 
     score: totalScore,
     tier: tierInfo.tier,
     tier_name: tierInfo.name,
-    summary_feedback: `Đạt ${totalScore}/100 điểm (Cấp ${calcNextStage}: ${tierInfo.name}). Tiếp tục luyện đặt câu theo Chunk để phản xạ tự nhiên ngoài thực tế!`,
-    ex1a_analysis: { score: score1a, max_score: max1a, critique: c1a },
-    ex1b_analysis: { score: score1b, max_score: max1b, critique: c1b, improved_version: data.ex1b_practical_use?.sample_answer || '' },
+    summary_feedback: `Đạt ${totalScore}/100 điểm (Cấp ${calcNextStage}: ${tierInfo.name}). Trắc nghiệm đúng ${mcqSummary.correctCount}/${mcqSummary.total} câu.`,
+    mcq_analysis: {
+      score: mcqSummary.scoreMcq,
+      max_score: mcqSummary.maxMcqScore,
+      correct_count: mcqSummary.correctCount,
+      total: mcqSummary.total,
+      critique: mcqCritique
+    },
     ex2_analysis: { score: score2, max_score: max2, critique: c2 },
     ex3a_analysis: { score: score3a, max_score: 20, critique: c3a },
     ex3b_analysis: { score: score3b, max_score: 20, critique: c3b },
-    advice: 'Gắn mỗi Chunk với 1 tình huống công việc hoặc giao tiếp quen thuộc của riêng bạn.'
+    advice: 'Khi làm trắc nghiệm bẫy loại từ, hãy luôn kiểm tra từ đứng ngay trước (mạo từ/giới từ/động từ) và ngay sau chỗ trống trước khi chọn.'
   };
 }
 
@@ -7477,29 +7762,16 @@ function displayAiEvaluationResult(vocabItem, evalResult, data) {
       <div style="font-size:12px; margin-bottom:14px; display:grid; gap:8px;">
         <div style="background:rgba(255,255,255,0.04); padding:8px 12px; border-radius:6px;">
           <div style="display:flex; justify-content:space-between; font-weight:700; color:#c084fc; margin-bottom:3px;">
-            <span>Bài 1: Khớp Chunk vào ngữ cảnh thực tế</span>
-            <span>${evalResult.ex1a_analysis?.score || 0}/${evalResult.ex1a_analysis?.max_score || (isChunk ? 35 : 20)}đ</span>
+            <span>Bài 1: Trắc nghiệm Thực chiến &amp; Bẫy Loại từ (${evalResult.mcq_analysis?.correct_count ?? 0}/${evalResult.mcq_analysis?.total ?? 4} câu đúng)</span>
+            <span>${evalResult.mcq_analysis?.score || 0}/${evalResult.mcq_analysis?.max_score || (isChunk ? 80 : 48)}đ</span>
           </div>
-          <div style="color:var(--sp-subtext);">${escapeHtml(evalResult.ex1a_analysis?.critique || '')}</div>
-        </div>
-
-        <div style="background:rgba(255,255,255,0.04); padding:8px 12px; border-radius:6px;">
-          <div style="display:flex; justify-content:space-between; font-weight:700; color:var(--sp-green); margin-bottom:3px;">
-            <span>Bài 2: Ứng dụng Chunk thực tiễn</span>
-            <span>${evalResult.ex1b_analysis?.score || 0}/${evalResult.ex1b_analysis?.max_score || (isChunk ? 40 : 25)}đ</span>
-          </div>
-          <div style="color:var(--sp-subtext);">${escapeHtml(evalResult.ex1b_analysis?.critique || '')}</div>
-          ${evalResult.ex1b_analysis?.improved_version ? `
-            <div style="color:var(--sp-green); margin-top:4px; font-size:11.5px;">
-              ✨ <strong>Gợi ý tự nhiên hơn:</strong> "${escapeHtml(evalResult.ex1b_analysis.improved_version)}"
-            </div>
-          ` : ''}
+          <div style="color:var(--sp-subtext);">${escapeHtml(evalResult.mcq_analysis?.critique || '')}</div>
         </div>
 
         <div style="background:rgba(255,255,255,0.04); padding:8px 12px; border-radius:6px;">
           <div style="display:flex; justify-content:space-between; font-weight:700; color:var(--sp-orange); margin-bottom:3px;">
-            <span>Bài 3: Phản xạ nghĩa thực tế</span>
-            <span>${evalResult.ex2_analysis?.score || 0}/${evalResult.ex2_analysis?.max_score || (isChunk ? 25 : 15)}đ</span>
+            <span>Bài 2: Phản xạ nghĩa thực tế</span>
+            <span>${evalResult.ex2_analysis?.score || 0}/${evalResult.ex2_analysis?.max_score || (isChunk ? 20 : 12)}đ</span>
           </div>
           <div style="color:var(--sp-subtext);">${escapeHtml(evalResult.ex2_analysis?.critique || '')}</div>
         </div>
@@ -7507,7 +7779,7 @@ function displayAiEvaluationResult(vocabItem, evalResult, data) {
         ${!isChunk ? `
         <div style="background:rgba(255,255,255,0.04); padding:8px 12px; border-radius:6px;">
           <div style="display:flex; justify-content:space-between; font-weight:700; color:#ffd43b; margin-bottom:3px;">
-            <span>Bài 4A &amp; 4B: Vocab Tree</span>
+            <span>Bài 3A &amp; 3B: Vocab Tree</span>
             <span>${(evalResult.ex3a_analysis?.score || 0) + (evalResult.ex3b_analysis?.score || 0)}/40đ</span>
           </div>
           <div style="color:var(--sp-subtext);">Nhánh A: ${escapeHtml(evalResult.ex3a_analysis?.critique || '')}<br>Nhánh B: ${escapeHtml(evalResult.ex3b_analysis?.critique || '')}</div>
