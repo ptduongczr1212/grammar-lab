@@ -7030,15 +7030,15 @@ function buildOfflinePracticeData(vocabItem) {
     ],
     ex3a_tree_drill: {
       target_chunk: c0,
-      target_branch: 'Noun trong Chunk',
-      sentence: `In our team meeting, we decided to make practical use of [____ (${target})] right away.`,
+      sentence: `In our team meeting, we decided to make practical use of [____] right away.`,
+      sentence_vi: `Trong cuộc họp nhóm, chúng tôi quyết định tận dụng ngay ${meaningVi} vào thực tế.`,
       correct_form: nWord,
       why: `Trong chunk "${c0}", sau giới từ "of" phải điền Danh từ (${nWord}).`
     },
     ex3b_tree_drill: {
       target_chunk: c3,
-      target_branch: 'Adverb / Adjective trong Chunk',
-      sentence: `To impress the manager, you should handle the assigned task [____ (${target})].`,
+      sentence: `To impress the manager, you should handle the assigned task [____].`,
+      sentence_vi: `Để gây ấn tượng với quản lý, bạn nên xử lý công việc được giao một cách ${meaningVi}.`,
       correct_form: advWord,
       why: `Trong chunk "${c3}", vị trí cuối bổ nghĩa cho động từ "handle" cần Trạng từ (${advWord}).`
     }
@@ -7154,9 +7154,9 @@ ${activePoolPromptBlock}${refillInstruction}${masteredPromptBlock}
    - Câu 4 (Bẫy Ngữ cảnh Thực tế): Tình huống giao tiếp/công việc/học thuật thật, 4 phương án là 4 câu hoàn chỉnh rất giống nhau ứng dụng 1 chunk trong bộ trên, nhưng 3 câu gài lỗi loại từ âm thầm hoặc sai collocation.
    - "options" CHỈ ghi nội dung chuỗi (KHÔNG thêm "A. ", "B. "); "hint_vi" KHÔNG tiết lộ loại từ.
 
-2. **ex3a_tree_drill & ex3b_tree_drill (2 bài luyện điền từ vào CHÍNH CÁC CHUNK đang ôn)**:
-   - Chọn 2 chunk KHÁC NHAU trong 5 chunk trên (ưu tiên khác nhánh loại từ nếu có, hoặc 2 chunk phổ biến khác nhau), gắn rõ "target_chunk".
-   - Đưa ra 2 câu ngữ cảnh thực tế dùng trọn chunk đó nhưng chừa trống [____ (${displayTitle})] ngay vị trí cần chia đúng loại từ của chunk!
+2. **ex3a_tree_drill & ex3b_tree_drill (2 câu điền khuyết luyện Chunk đang ôn — KHÔNG LỘ ĐÁP ÁN HAY LOẠI TỪ)**:
+   - Chọn 2 chunk KHÁC NHAU trong 5 chunk trên (ưu tiên khác nhánh loại từ nếu có, hoặc 2 chunk phổ biến khác nhau), ghi nhận ngầm trong "target_chunk" để hệ thống theo dõi.
+   - Đưa ra 1 câu tiếng Anh thực tế bị khuyết chỗ cần điền bằng ký hiệu đúng `[____]` (TUYỆT ĐỐI KHÔNG viết kèm gợi ý từ gốc hay tên loại từ trong ngoặc vào chỗ trống!), kèm "sentence_vi" là **nghĩa tiếng Việt hoàn chỉnh của câu tiếng Anh đó** để người học tự nhận diện đúng họ từ/chunk cần điền.
 
 Trả về DUY NHẤT JSON hợp lệ (không bọc markdown):
 {
@@ -7184,16 +7184,16 @@ Trả về DUY NHẤT JSON hợp lệ (không bọc markdown):
   ],
   "ex3a_tree_drill": {
     "target_chunk": "tên chunk A trong practical_chunks",
-    "target_branch": "Noun hoặc Verb trong Chunk",
-    "sentence": "câu thực tế dùng chunk A chứa [____ (${displayTitle})]",
-    "correct_form": "dạng đúng",
+    "sentence": "câu tiếng Anh thực tế dùng chunk A, chỉ chứa [____] (không lộ đáp án)",
+    "sentence_vi": "nghĩa tiếng Việt đầy đủ của câu tiếng Anh trên",
+    "correct_form": "từ/dạng đúng cần điền vào [____]",
     "why": "giải thích cấu trúc chunk & loại từ"
   },
   "ex3b_tree_drill": {
     "target_chunk": "tên chunk B trong practical_chunks",
-    "target_branch": "Adverb hoặc Adjective trong Chunk",
-    "sentence": "câu thực tế dùng chunk B chứa [____ (${displayTitle})]",
-    "correct_form": "dạng đúng",
+    "sentence": "câu tiếng Anh thực tế dùng chunk B, chỉ chứa [____] (không lộ đáp án)",
+    "sentence_vi": "nghĩa tiếng Việt đầy đủ của câu tiếng Anh trên",
+    "correct_form": "từ/dạng đúng cần điền vào [____]",
     "why": "giải thích cấu trúc chunk & loại từ"
   }
 }`;
@@ -7509,24 +7509,22 @@ function renderVocabPracticeContent(data, vocabItem) {
       </div>
 
       <div style="margin-bottom:12px; background:rgba(0,0,0,0.25); padding:10px 12px; border-radius:6px;">
-        <div style="font-size:11.5px; font-weight:700; color:#ffd43b; margin-bottom:4px;">
-          ${drillA.target_chunk ? `🧩 Chunk "${escapeHtml(drillA.target_chunk)}" • ` : ''}${escapeHtml(drillA.target_branch || 'Nhánh A: Danh từ / Động từ')}
-        </div>
-        <div style="font-size:13.5px; font-weight:600; color:#fff; margin-bottom:6px;">${escapeHtml(drillA.sentence || '')}</div>
-        <input type="text" id="practiceInput3a" style="width:100%; max-width:280px; padding:8px 12px; border-radius:6px; border:1px solid var(--sp-border); background:#121212; color:#fff; font-size:13px; outline:none;" placeholder="Điền dạng từ đúng vào Chunk...">
+        <div style="font-size:11.5px; font-weight:700; color:#ffd43b; margin-bottom:4px;">Câu 1: Điền từ đúng vào chỗ trống</div>
+        <div style="font-size:13.5px; font-weight:600; color:#fff; margin-bottom:4px;">${escapeHtml(String(drillA.sentence || '').replace(/\[\s*_{2,}\s*\([^\)]*\)\s*\]/g, '[____]'))}</div>
+        ${drillA.sentence_vi ? `<div style="font-size:12px; color:#cbd5e1; font-style:italic; margin-bottom:7px;">🇻🇳 ${escapeHtml(drillA.sentence_vi)}</div>` : ''}
+        <input type="text" id="practiceInput3a" style="width:100%; max-width:280px; padding:8px 12px; border-radius:6px; border:1px solid var(--sp-border); background:#121212; color:#fff; font-size:13px; outline:none;" placeholder="Điền từ đúng vào chỗ [____]...">
       </div>
 
       <div style="background:rgba(0,0,0,0.25); padding:10px 12px; border-radius:6px;">
-        <div style="font-size:11.5px; font-weight:700; color:#ff922b; margin-bottom:4px;">
-          ${drillB.target_chunk ? `🧩 Chunk "${escapeHtml(drillB.target_chunk)}" • ` : ''}${escapeHtml(drillB.target_branch || 'Nhánh B: Tính từ / Trạng từ')}
-        </div>
-        <div style="font-size:13.5px; font-weight:600; color:#fff; margin-bottom:6px;">${escapeHtml(drillB.sentence || '')}</div>
-        <input type="text" id="practiceInput3b" style="width:100%; max-width:280px; padding:8px 12px; border-radius:6px; border:1px solid var(--sp-border); background:#121212; color:#fff; font-size:13px; outline:none;" placeholder="Điền dạng từ đúng vào Chunk...">
+        <div style="font-size:11.5px; font-weight:700; color:#ff922b; margin-bottom:4px;">Câu 2: Điền từ đúng vào chỗ trống</div>
+        <div style="font-size:13.5px; font-weight:600; color:#fff; margin-bottom:4px;">${escapeHtml(String(drillB.sentence || '').replace(/\[\s*_{2,}\s*\([^\)]*\)\s*\]/g, '[____]'))}</div>
+        ${drillB.sentence_vi ? `<div style="font-size:12px; color:#cbd5e1; font-style:italic; margin-bottom:7px;">🇻🇳 ${escapeHtml(drillB.sentence_vi)}</div>` : ''}
+        <input type="text" id="practiceInput3b" style="width:100%; max-width:280px; padding:8px 12px; border-radius:6px; border:1px solid var(--sp-border); background:#121212; color:#fff; font-size:13px; outline:none;" placeholder="Điền từ đúng vào chỗ [____]...">
       </div>
 
       <div id="hint3Box" style="display:none; margin-top:10px; font-size:12px; background:rgba(255,255,255,0.04); padding:8px 10px; border-radius:6px; color:var(--sp-subtext);">
-        <div><strong style="color:#ffd43b;">Câu A:</strong> "${escapeHtml(drillA.correct_form || '')}" — ${escapeHtml(drillA.why || '')}</div>
-        <div style="margin-top:4px;"><strong style="color:#ff922b;">Câu B:</strong> "${escapeHtml(drillB.correct_form || '')}" — ${escapeHtml(drillB.why || '')}</div>
+        <div><strong style="color:#ffd43b;">Câu 1:</strong> "${escapeHtml(drillA.correct_form || '')}" ${drillA.target_chunk ? `(Chunk: "${escapeHtml(drillA.target_chunk)}")` : ''} — ${escapeHtml(drillA.why || '')}</div>
+        <div style="margin-top:4px;"><strong style="color:#ff922b;">Câu 2:</strong> "${escapeHtml(drillB.correct_form || '')}" ${drillB.target_chunk ? `(Chunk: "${escapeHtml(drillB.target_chunk)}")` : ''} — ${escapeHtml(drillB.why || '')}</div>
       </div>
     </div>
     ` : ''}
