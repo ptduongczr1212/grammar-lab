@@ -802,6 +802,110 @@
       background: var(--sp-green-hover); transform: scale(1.08) !important;
     }
 
+    /* Structure of the Day (Featured 3 Random Daily Structures) */
+    .sp-sotd-wrap {
+      background: linear-gradient(135deg, rgba(255, 212, 59, 0.12) 0%, rgba(29, 185, 84, 0.09) 55%, #161616 100%);
+      border: 1px solid rgba(255, 212, 59, 0.34);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 24px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+    }
+    .sp-sotd-practice-slot {
+      padding: 18px 28px 0;
+      background: linear-gradient(180deg, #1b2d23 0%, #1f372a 100%);
+    }
+    @media (max-width: 768px) {
+      .sp-sotd-practice-slot { padding: 14px 16px 0; }
+    }
+    .sp-sotd-practice-slot .sp-sotd-wrap {
+      margin-bottom: 0;
+      padding: 12px 14px;
+    }
+    .sp-sotd-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .sp-sotd-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(90deg, #ffd43b 0%, #ffa94d 100%);
+      color: #000;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 500px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .sp-sotd-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 960px) {
+      .sp-sotd-grid { grid-template-columns: 1fr; }
+    }
+    .sp-sotd-card {
+      background: rgba(18, 18, 18, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 13px 14px;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+    }
+    .sp-sotd-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--sp-green);
+      background: rgba(29, 185, 84, 0.08);
+    }
+    .sp-sotd-card.is-active {
+      border-color: #ffd43b;
+      background: rgba(255, 212, 59, 0.09);
+      box-shadow: 0 0 0 1px rgba(255, 212, 59, 0.25);
+    }
+    .sp-sotd-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .sp-sotd-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.3;
+    }
+    .sp-sotd-formula {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px;
+      color: #86efac;
+      background: rgba(29, 185, 84, 0.1);
+      border: 1px solid rgba(29, 185, 84, 0.22);
+      padding: 4px 8px;
+      border-radius: 6px;
+      line-height: 1.35;
+    }
+    .sp-sotd-note {
+      font-size: 12px;
+      color: var(--sp-subtext);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
     /* Section Headings */
     .sp-home-sec-head {
       display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px;
@@ -1020,6 +1124,9 @@
         <h1 class="sp-home-greeting" id="homeGreetingTitle">Chào buổi chiều</h1>
       </div>
 
+      <!-- Featured Spotlight: Structure of the Day (3 Random Structures) -->
+      <div id="homeStructureOfTheDaySlot"></div>
+
       <!-- 8-Pack Quick Access Grid -->
       <div class="sp-quick-grid" id="homeQuickGrid">
         <!-- Dynamically rendered Spotify quick tiles -->
@@ -1046,6 +1153,9 @@
 
     <!-- View 2: Practice Lab (Phòng Luyện Dịch Cấu Trúc) -->
     <main class="sp-main" id="practiceView" style="display:block;">
+      <!-- Featured Spotlight: Structure of the Day -->
+      <div id="practiceStructureOfTheDaySlot" class="sp-sotd-practice-slot"></div>
+
       <!-- Hero Section -->
       <div class="sp-hero">
         <div class="sp-cover-art" id="heroCoverArt">
@@ -2214,6 +2324,233 @@ function openAlbumFromHome(albumId) {
 }
 window.openAlbumFromHome = openAlbumFromHome;
 
+const SOTD_STORAGE_KEY = 'gl_structure_of_the_day_v1';
+const SOTD_COLLAPSED_KEY = 'gl_sotd_practice_collapsed_v1';
+
+function getLocalDateKey() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function collectStructureCandidates() {
+  const seenNames = new Set();
+  const list = [];
+  const eligibleAlbums = (albums || []).filter(a => a && a.id !== 'album_mistakes_practice' && Array.isArray(a.tracks) && a.tracks.length > 0);
+  eligibleAlbums.forEach(alb => {
+    alb.tracks.forEach((tr, idx) => {
+      if (!tr || !tr.name) return;
+      const norm = tr.name.trim().toLowerCase();
+      if (seenNames.has(norm)) return;
+      seenNames.add(norm);
+      list.push({
+        albumId: alb.id,
+        albumTitle: alb.title || 'Album Cấu Trúc',
+        trackIdx: idx,
+        trackId: tr.id || `${alb.id}_${idx}`,
+        name: tr.name,
+        group: tr.group || 'Cấu trúc',
+        formula: tr.formula || '',
+        note: tr.note || ''
+      });
+    });
+  });
+
+  if (list.length < 3 && Array.isArray(DEFAULT_25_STRUCTURES)) {
+    DEFAULT_25_STRUCTURES.forEach((tr, idx) => {
+      const norm = (tr.name || '').trim().toLowerCase();
+      if (!norm || seenNames.has(norm)) return;
+      seenNames.add(norm);
+      list.push({
+        albumId: 'album_core_ielts',
+        albumTitle: '25 Cấu Trúc IELTS 8.0+',
+        trackIdx: idx,
+        trackId: tr.id || `s${idx + 1}`,
+        name: tr.name,
+        group: tr.group || 'Cấu trúc',
+        formula: tr.formula || '',
+        note: tr.note || ''
+      });
+    });
+  }
+  return list;
+}
+
+function getOrGenerateStructuresOfTheDay(forceReroll = false) {
+  const todayKey = getLocalDateKey();
+  const candidates = collectStructureCandidates();
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(SOTD_STORAGE_KEY) || 'null');
+  } catch {}
+
+  if (!forceReroll && saved && saved.dateKey === todayKey && Array.isArray(saved.items) && saved.items.length > 0) {
+    const hydrated = saved.items.map(s => {
+      const found = candidates.find(c => c.trackId === s.trackId && c.albumId === s.albumId)
+        || candidates.find(c => c.name.toLowerCase() === (s.name || '').toLowerCase());
+      return found || null;
+    }).filter(Boolean);
+
+    if (hydrated.length === Math.min(3, candidates.length)) {
+      return {
+        dateKey: todayKey,
+        items: hydrated,
+        completedIds: Array.isArray(saved.completedIds) ? saved.completedIds : []
+      };
+    }
+  }
+
+  const prevNames = new Set((saved?.items || []).map(x => (x.name || '').toLowerCase()));
+  const freshPool = candidates.filter(c => !prevNames.has(c.name.toLowerCase()));
+  const pickPool = freshPool.length >= 3 ? [...freshPool] : [...candidates];
+
+  for (let i = pickPool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = pickPool[i];
+    pickPool[i] = pickPool[j];
+    pickPool[j] = tmp;
+  }
+
+  const picked = pickPool.slice(0, 3);
+  const completedIds = (!forceReroll && saved?.dateKey === todayKey && Array.isArray(saved.completedIds))
+    ? saved.completedIds
+    : [];
+
+  const nextState = {
+    dateKey: todayKey,
+    items: picked,
+    completedIds
+  };
+  try {
+    localStorage.setItem(SOTD_STORAGE_KEY, JSON.stringify(nextState));
+  } catch {}
+  return nextState;
+}
+
+function markDailyStructurePracticed(track) {
+  if (!track) return;
+  const state = getOrGenerateStructuresOfTheDay(false);
+  const tId = track.id || '';
+  const tName = (track.name || '').trim().toLowerCase();
+  const matched = state.items.find(it => (tId && it.trackId === tId) || (tName && it.name.toLowerCase() === tName));
+  if (!matched) return;
+  if (!state.completedIds.includes(matched.trackId)) {
+    state.completedIds.push(matched.trackId);
+    try {
+      localStorage.setItem(SOTD_STORAGE_KEY, JSON.stringify(state));
+    } catch {}
+    renderStructureOfTheDayAll();
+  }
+}
+
+function renderStructureOfTheDayInto(containerId, compact = false) {
+  const el = $(containerId);
+  if (!el) return;
+  const state = getOrGenerateStructuresOfTheDay(false);
+  const items = state.items || [];
+  if (items.length === 0) {
+    el.innerHTML = '';
+    return;
+  }
+
+  const cur = getCurrentTrack();
+  const curName = (cur?.name || '').trim().toLowerCase();
+  const curId = cur?.id || '';
+  const d = new Date();
+  const dateLabel = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+  const doneCount = items.filter(it => (state.completedIds || []).includes(it.trackId)).length;
+  const isCollapsed = compact && localStorage.getItem(SOTD_COLLAPSED_KEY) === '1';
+
+  const cardsHtml = isCollapsed ? '' : `
+    <div class="sp-sotd-grid">
+      ${items.map((item, idx) => {
+        const isCurrent = (curId && curId === item.trackId && currentAlbumId === item.albumId)
+          || (curName && item.name.toLowerCase() === curName);
+        const isDone = (state.completedIds || []).includes(item.trackId);
+        const statusHtml = isCurrent
+          ? `<span style="font-size:10.5px; font-weight:800; color:#000; background:#ffd43b; padding:2px 7px; border-radius:10px;">● Đang mở</span>`
+          : isDone
+            ? `<span style="font-size:10.5px; font-weight:800; color:#86efac; background:rgba(29,185,84,0.18); border:1px solid rgba(29,185,84,0.35); padding:2px 7px; border-radius:10px;">✓ Đã luyện</span>`
+            : `<span style="font-size:11px; font-weight:700; color:var(--sp-green);">▶ Học ngay</span>`;
+
+        return `
+          <button type="button" class="sp-sotd-card ${isCurrent ? 'is-active' : ''}" data-sotd-idx="${idx}">
+            <div class="sp-sotd-card-top">
+              <span style="font-size:10.5px; font-weight:800; color:#ffd43b; text-transform:uppercase; letter-spacing:0.04em;">
+                #${idx + 1} • ${escapeHtml(item.group)}
+              </span>
+              ${statusHtml}
+            </div>
+            <div class="sp-sotd-title">${escapeHtml(item.name)}</div>
+            ${item.formula ? `<div class="sp-sotd-formula">${escapeHtml(item.formula)}</div>` : ''}
+            ${(!compact && item.note) ? `<div class="sp-sotd-note">${escapeHtml(item.note)}</div>` : ''}
+          </button>
+        `;
+      }).join('')}
+    </div>
+  `;
+
+  el.innerHTML = `
+    <div class="sp-sotd-wrap">
+      <div class="sp-sotd-head" style="${isCollapsed ? 'margin-bottom:0;' : ''}">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span class="sp-sotd-badge">☀️ Structure of the Day</span>
+          <span style="font-size:12.5px; font-weight:800; color:#fff;">3 Cấu trúc hôm nay (${dateLabel})</span>
+          <span style="font-size:11px; color:${doneCount === items.length ? 'var(--sp-green)' : 'var(--sp-subtext)'}; font-weight:700; background:rgba(255,255,255,0.06); padding:2px 8px; border-radius:10px;">
+            ${doneCount}/${items.length} đã luyện
+          </span>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button type="button" class="sp-btn-secondary sotd-reroll-btn" style="padding:4px 10px; font-size:11.5px; border-color:rgba(255,212,59,0.45); color:#ffd43b;">
+            🎲 Đổi 3 cấu trúc
+          </button>
+          ${compact ? `
+            <button type="button" class="sp-btn-secondary sotd-collapse-btn" style="padding:4px 9px; font-size:11.5px;">
+              ${isCollapsed ? '▾ Hiện' : '▴ Ẩn'}
+            </button>
+          ` : ''}
+        </div>
+      </div>
+      ${cardsHtml}
+    </div>
+  `;
+
+  el.querySelectorAll('.sp-sotd-card[data-sotd-idx]').forEach(btn => {
+    btn.onclick = () => {
+      const i = parseInt(btn.dataset.sotdIdx, 10);
+      const picked = items[i];
+      if (!picked) return;
+      jumpToStructure(picked.albumId, picked.trackIdx);
+      showToast(`☀️ Đang học Structure of the Day #${i + 1}: ${picked.name}`);
+    };
+  });
+
+  const rerollBtn = el.querySelector('.sotd-reroll-btn');
+  if (rerollBtn) {
+    rerollBtn.onclick = () => {
+      getOrGenerateStructuresOfTheDay(true);
+      renderStructureOfTheDayAll();
+      showToast('🎲 Đã random 3 Structure of the Day mới!');
+    };
+  }
+
+  const collapseBtn = el.querySelector('.sotd-collapse-btn');
+  if (collapseBtn) {
+    collapseBtn.onclick = () => {
+      const nextCollapsed = localStorage.getItem(SOTD_COLLAPSED_KEY) === '1' ? '0' : '1';
+      localStorage.setItem(SOTD_COLLAPSED_KEY, nextCollapsed);
+      renderStructureOfTheDayAll();
+    };
+  }
+}
+
+function renderStructureOfTheDayAll() {
+  renderStructureOfTheDayInto('homeStructureOfTheDaySlot', false);
+  renderStructureOfTheDayInto('practiceStructureOfTheDaySlot', true);
+}
+
 function renderHomePage() {
   const hour = new Date().getHours();
   let greet = 'Chào buổi sáng';
@@ -2227,6 +2564,9 @@ function renderHomePage() {
   if (greetEl) {
     greetEl.textContent = greet;
   }
+
+  // Structure of the Day Spotlight (3 random structures)
+  renderStructureOfTheDayInto('homeStructureOfTheDaySlot', false);
 
   // 1. Populate Quick Access Grid (Spotify-style cards)
   const quickGrid = $('homeQuickGrid');
@@ -3818,6 +4158,7 @@ function renderSpeakingDrills(sentences, cur, isAiGen = false, isFetchingAi = fa
       container.querySelectorAll('.speak-ans-box').forEach(b => { b.style.display = allAnsShown ? 'block' : 'none'; });
       container.querySelectorAll('.speak-ans-btn').forEach(b => { b.textContent = allAnsShown ? '🙈 Ẩn đáp án' : '👁️ Hiện đáp án'; });
       $('toggleAllSpeakingAnsBtn').textContent = allAnsShown ? '🙈 Ẩn tất cả đáp án' : '👁️ Hiện tất cả đáp án';
+      if (allAnsShown) markDailyStructurePracticed(getCurrentTrack());
     };
   }
 }
@@ -3933,6 +4274,7 @@ function renderAll() {
   renderCategoryChips();
   renderTrackList();
   renderCurrentStructure();
+  renderStructureOfTheDayAll();
   if ($('homeView') && $('homeView').style.display !== 'none') {
     renderHomePage();
   }
@@ -4404,6 +4746,7 @@ async function submitExercise(forceRetryAi = false) {
     $('toggleSampleBtn').textContent = 'Ẩn đáp án mẫu';
     lastGradedResponse = resp;
     lastGradedTrackKey = `${currentAlbumId}_${currentTrackIndex}`;
+    markDailyStructurePracticed(cur);
     updateShortcutHint();
     mainBtn.disabled = false;
     dockBtn.disabled = false;
@@ -4507,6 +4850,7 @@ Chỉ trả về JSON thuần:
     $('toggleSampleBtn').textContent = 'Ẩn đáp án mẫu';
     lastGradedResponse = resp;
     lastGradedTrackKey = `${currentAlbumId}_${currentTrackIndex}`;
+    markDailyStructurePracticed(cur);
     updateShortcutHint();
   }
 }
